@@ -49,7 +49,7 @@
   // ---------- WhatsApp flotante ----------
   const wa = document.createElement('a');
   wa.href = waUrl('Hola La Costa, quiero información para comprar por mayor.'); wa.target = '_blank'; wa.rel = 'noopener'; wa.setAttribute('aria-label', 'Escribir por WhatsApp');
-  wa.className = 'fixed bottom-4 right-4 z-40 bg-[#25d366] text-white rounded-full w-14 h-14 flex items-center justify-center shadow-lg hover:scale-105 transition-transform';
+  wa.className = 'fixed bottom-4 right-4 z-40 bg-brand hover:bg-brand-dark text-white rounded-full w-14 h-14 flex items-center justify-center shadow-lg hover:scale-105 transition-transform';
   wa.innerHTML = '<span class="material-symbols-outlined fill text-[28px]">chat</span>';
   document.body.appendChild(wa);
 

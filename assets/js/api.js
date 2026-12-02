@@ -10,7 +10,7 @@ const LC = {
   facebook: 'https://www.facebook.com/lacostasrlpy/',
   web: 'https://www.lacostasrl.com.py',
   // Subgrupos internos que no se muestran al público.
-  ocultar: ['MKT', 'MKT VARIOS', 'MUESTRA'],
+  ocultar: ['MKT', 'MKT VARIOS', 'MUESTRA', 'EQUIPO INFORMATICO'],
 };
 
 const CATEGORIAS = { calzado: 'Calzados', ropa: 'Ropa', deporte: 'Deportes y accesorios', bolso: 'Bolsos, carteras y billeteras', accesorio: 'Accesorios', otros: 'Otros' };
