@@ -13,8 +13,8 @@
   const h = document.getElementById('site-header');
   if (h) {
     const active = h.dataset.active;
-    const nav = links.map(([k, t, href]) => `<a href="${href}" class="h-full flex items-center px-4 text-sm font-semibold text-white border-b-[3px] transition-colors hover:bg-white/15 ${k === active ? 'border-white' : 'border-transparent'}">${t}</a>`).join('');
-    const navM = links.map(([k, t, href]) => `<a href="${href}" class="block py-3 border-b border-white/15 font-semibold ${k === active ? 'text-accent' : 'text-white'}">${t}</a>`).join('');
+    const nav = links.map(([k, t, href]) => `<a href="${href}" class="h-full flex items-center px-4 text-[13px] font-bold uppercase tracking-wider text-white border-b-[3px] transition-colors hover:bg-white/15 ${k === active ? 'border-white' : 'border-transparent'}">${t}</a>`).join('');
+    const navM = links.map(([k, t, href]) => `<a href="${href}" class="block py-3 border-b border-white/15 font-bold uppercase tracking-wider text-sm ${k === active ? 'text-accent' : 'text-white'}">${t}</a>`).join('');
     h.outerHTML = `<div class="bg-ink text-white text-[13px]">
         <div class="max-w-7xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
           <span class="flex items-center gap-2"><span class="material-symbols-outlined text-accent text-[16px]">local_shipping</span>Entregas ágiles para clientes mayoristas</span>
