@@ -89,4 +89,13 @@
       <div class="py-5 text-center text-xs text-white/50">© ${new Date().getFullYear()} La Costa S.R.L. Todos los derechos reservados.</div>
     </footer>`;
   }
+
+  // La fuente de títulos (Agressive) no tiene tildes ni Ñ: se quitan solo en los títulos.
+  const SIN = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[¿¡]/g, '');
+  const limpiar = root => [...(root.matches && root.matches('h1, h2, .font-titulo') ? [root] : []), ...(root.querySelectorAll ? root.querySelectorAll('h1, h2, .font-titulo') : [])].forEach(el => {
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) { const v = SIN(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; }
+  });
+  limpiar(document);
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 && limpiar(n)))).observe(document.body, { childList: true, subtree: true });
 })();

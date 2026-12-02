@@ -9,9 +9,8 @@ body { font-family: Ubuntu, system-ui, sans-serif; color: #000; background: #fff
 :focus-visible { outline: 2px solid #9f1814; outline-offset: 2px; }
 input[type=checkbox] { accent-color: #9f1814; }
 /* Títulos: fuente AGRESSIVE (manual de marca). Subtítulos y texto: Ubuntu. */
-h1, h2, .font-titulo { font-family: Agressive, Ubuntu, system-ui, sans-serif; letter-spacing: .02em; text-transform: uppercase; font-weight: 400; }
+h1, h2, .font-titulo { font-family: Agressive, Ubuntu, system-ui, sans-serif; letter-spacing: .02em; text-transform: uppercase; font-weight: 400 !important; }
 .logo-white { filter: drop-shadow(0 2px 5px rgba(0, 0, 0, .25)); }
-.hero-bg { background: radial-gradient(1200px 500px at 85% -10%, rgba(230, 230, 230, .16), transparent 60%), linear-gradient(120deg, #7c1210 0%, #9f1814 45%, #b9040f 100%); }
 .card-lift { transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
 .card-lift:hover { transform: translateY(-3px); box-shadow: 0 14px 30px -14px rgba(17, 24, 39, .35); border-color: #9f1814; }
 .size-btn.on { background: #9f1814; color: #fff; border-color: #9f1814; }
