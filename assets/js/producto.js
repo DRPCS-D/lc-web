@@ -22,7 +22,8 @@
     const lista = conStock.length ? conStock : p.colores;
     if (!lista.length) return noEncontrado('Producto sin stock disponible');
     const filas = [['Marca', p.marca], ['Referencia', p.ref], ['Categoría', cat], ['Tipo', p.subgrupo.toLowerCase()], ['Género / edad', p.genero]];
-    const st = { color: lista[0], qty: {} };
+    const colorQ = new URLSearchParams(location.search).get('color');
+    const st = { color: lista.find(c => c.nombre === colorQ) || lista[0], qty: {} };
     const unico = p.colores.length === 1 && p.colores[0].nombre === 'DVS';
 
     root.innerHTML = `
@@ -53,6 +54,7 @@
             <p class="text-xs text-muted mt-2">Indicá cuántos pares/unidades querés de cada talle. Máximo según stock.</p>
           </div>
           <div class="flex flex-col sm:flex-row gap-2">
+            <button type="button" id="agregar" class="flex-1 border-2 border-brand text-brand font-extrabold rounded-full px-6 py-3.5 flex items-center justify-center gap-2 hover:bg-brand hover:text-white transition-colors"><span class="material-symbols-outlined">add_shopping_cart</span>Agregar al carrito</button>
                         <a id="consultar" href="#" target="_blank" rel="noopener" class="flex-1 bg-brand text-white font-extrabold rounded-full px-6 py-3.5 flex items-center justify-center gap-2 hover:bg-brand-dark transition-colors"><span class="material-symbols-outlined">chat</span>Pedir por WhatsApp</a>
           </div>
           <ul class="grid sm:grid-cols-3 gap-2 text-xs font-semibold text-muted">
@@ -84,6 +86,10 @@
       }
       resumen();
       $('consultar').href = consulta();
+      const en = carrito.tiene(claveCarrito(p.id, c.nombre)), nb = $('agregar');
+      nb.setAttribute('data-cart', claveCarrito(p.id, c.nombre)); nb.dataset.id = p.id; nb.dataset.nombre = p.nombre; nb.dataset.marca = p.marca; nb.dataset.color = c.nombre; nb.dataset.img = c.img || '';
+      nb.className = 'flex-1 font-extrabold rounded-full px-6 py-3.5 flex items-center justify-center gap-2 transition-colors border-2 border-brand ' + (en ? 'bg-brand text-white' : 'text-brand hover:bg-brand hover:text-white');
+      nb.innerHTML = `<span class="material-symbols-outlined">${en ? 'check' : 'add_shopping_cart'}</span>${en ? 'En el carrito' : 'Agregar al carrito'}`;
     }
     function resumen() { const n = totalQ(); $('total-sel').textContent = n ? n + ' u. seleccionadas' : ''; $('consultar').href = consulta(); }
 
@@ -102,7 +108,7 @@
     pintar();
 
     pagina({ size: 5, marca: p.marca, cats: [p.categoria] }).then(r => {
-      const rel = r.items.filter(x => x.id !== p.id).slice(0, 4);
+      const rel = porColor(r.items.filter(x => x.id !== p.id)).slice(0, 4);
       if (!rel.length) return;
       $('relacionados').innerHTML = rel.map(cardApi).join('');
       $('ver-mas').href = 'catalogo.html?marca=' + encodeURIComponent(p.marca);

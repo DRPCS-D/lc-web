@@ -30,6 +30,7 @@
               <input name="q" type="search" aria-label="Buscar" class="bg-transparent text-sm text-ink placeholder:text-muted focus:outline-none w-40 lg:w-56" placeholder="Buscar producto, marca o ref.">
               <button class="bg-brand text-white rounded-full w-8 h-8 flex items-center justify-center" aria-label="Buscar"><span class="material-symbols-outlined text-[18px]">search</span></button>
             </form>
+            <a href="carrito.html" aria-label="Carrito" class="relative p-1 text-white"><span class="material-symbols-outlined text-[28px]">shopping_cart</span><span id="carrito-n" class="hidden absolute -top-0.5 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-white text-brand text-[11px] font-bold items-center justify-center"></span></a>
             <button id="menu-btn" type="button" aria-label="Abrir menú" aria-expanded="false" class="xl:hidden p-1 text-white"><span class="material-symbols-outlined text-[30px]">menu</span></button>
           </div>
         </div>
@@ -45,6 +46,9 @@
       btn.firstElementChild.textContent = open ? 'close' : 'menu';
     });
   }
+
+  const pintarCarrito = () => { const n = carrito.leer().length, b = document.getElementById('carrito-n'); if (!b) return; b.textContent = n; b.classList.toggle('hidden', !n); b.classList.toggle('flex', !!n); };
+  pintarCarrito(); window.addEventListener('carrito', pintarCarrito); window.addEventListener('storage', pintarCarrito);
 
   // ---------- WhatsApp flotante ----------
   const wa = document.createElement('a');
@@ -74,7 +78,8 @@
             <li><a class="hover:text-white" href="catalogo.html?cat=ropa">Ropa</a></li>
             <li><a class="hover:text-white" href="catalogo.html?cat=bolso">Bolsos y billeteras</a></li>
             <li><a class="hover:text-white" href="catalogo.html?cat=deporte">Deportes</a></li>
-            <li><a class="hover:text-white" href="index.html#marcas">Marcas</a></li></ul></div>
+            <li><a class="hover:text-white" href="index.html#marcas">Marcas</a></li>
+            <li><a class="hover:text-white" href="carrito.html">Mi carrito</a></li></ul></div>
         <div><h5 class="text-white font-extrabold mb-4">Mayoristas</h5>
           <ul class="space-y-2 text-sm">
             <li><a class="hover:text-white" href="${waUrl('Hola La Costa, quiero abrir una cuenta mayorista.')}" target="_blank" rel="noopener">Abrir cuenta mayorista</a></li>

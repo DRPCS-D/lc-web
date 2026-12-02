@@ -1,5 +1,5 @@
 (function () {
-  const PAGE = 24;
+  const PAGE = 12; // productos por página; cada uno sale una vez por color
   const $ = id => document.getElementById(id);
   const params = new URLSearchParams(location.search);
   const S = {
@@ -62,8 +62,8 @@
       const r = await pagina({ page: S.pag, size: PAGE, search: S.q, marca: S.marca, grupo: S.grupo, cats: S.cat });
       if (n !== pedido) return;
       if (S.pag > r.total_pages && r.total_pages > 0) { S.pag = r.total_pages; return cargar(scroll); }
-      $('count').textContent = r.total + ' productos encontrados';
-      $('grid').innerHTML = r.items.map(cardApi).join('');
+      $('count').textContent = r.total + (r.total === 1 ? ' producto encontrado' : ' productos encontrados');
+      $('grid').innerHTML = porColor(r.items).map(cardApi).join('');
       $('vacio').classList.toggle('hidden', r.total > 0);
       $('grid').classList.toggle('hidden', r.total === 0);
       paginacion(r.total_pages);

@@ -34,7 +34,7 @@
   // Productos reales desde la API (orden: más vendidos)
   pagina({ size: 12 }).then(r => {
     const items = r.items.filter(p => p.imagen);
-    const dest = items.slice(0, 8);
+    const dest = porColor(items).slice(0, 8);
     $('destacados').innerHTML = (dest.length ? dest : items).map(cardApi).join('');
   }).catch(() => {
     $('destacados-err').classList.remove('hidden');

@@ -3,7 +3,7 @@
 Sitio estático (HTML + Tailwind por CDN + JS vanilla). Sin build. Misma estructura que `rocksport`.
 
 - `index.html` — landing (banner, marcas, categorías, destacados, contacto)
-- `catalogo.html` — catálogo (filtros: categoría, marca, género/edad, búsqueda; 24 por página)
+- `catalogo.html` — catálogo (filtros: categoría, marca, género/edad, búsqueda; 12 productos por página, una tarjeta por color)
 - `producto.html?cod=<código>` — ficha: colores, talles con cantidades y consulta por WhatsApp
 - `assets/js/api.js` — **configuración (`LC`)** + cliente de la API de productos + reglas de categorías
 - `assets/js/layout.js` — header, footer y WhatsApp flotante

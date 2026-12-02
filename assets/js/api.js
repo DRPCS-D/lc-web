@@ -91,22 +91,34 @@ function mapProducto(p) {
   };
 }
 
+// Una tarjeta por color: cada producto se repite una vez por cada color con stock.
+function porColor(items) {
+  return items.flatMap(p => {
+    const todos = p.colores || [], cs = todos.filter(c => c.stock > 0), lista = cs.length ? cs : todos.slice(0, 1);
+    return lista.length ? lista.map(c => ({ ...p, colorSel: c, imagen: c.img || null })) : [p];
+  });
+}
+
 // ---- Presentación ----
 const SIN_FOTO = '<div class="w-full h-full flex items-center justify-center bg-soft text-slate-300"><span class="material-symbols-outlined text-[48px]">image_not_supported</span></div>';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const waUrl = txt => `https://wa.me/${LC.wa}` + (txt ? '?text=' + encodeURIComponent(txt) : '');
 
 function cardApi(p) {
-  const href = 'producto.html?cod=' + encodeURIComponent(p.id);
+  const cs = p.colorSel, href = 'producto.html?cod=' + encodeURIComponent(p.id) + (cs ? '&color=' + encodeURIComponent(cs.nombre) : '');
   return `<article class="card-lift group bg-white border border-line rounded-card overflow-hidden flex flex-col">
-    <a href="${href}" class="relative block bg-white aspect-square overflow-hidden" aria-label="Ver ${esc(p.nombre)}">
-      ${p.imagen ? `<img src="${p.imagen}" alt="${esc(p.nombre)}" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-contain p-2 group-hover:scale-105 transition-transform duration-300">` : SIN_FOTO}
-    </a>
+    <div class="relative bg-white aspect-square overflow-hidden">
+      <a href="${href}" class="block w-full h-full" aria-label="Ver ${esc(p.nombre)}">
+        ${p.imagen ? `<img src="${p.imagen}" alt="${esc(p.nombre)}" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-contain p-2 group-hover:scale-105 transition-transform duration-300">` : SIN_FOTO}
+      </a>
+      ${botonCarrito(p, 'absolute bottom-2 right-2 w-10 h-10 rounded-full')}
+    </div>
     <div class="p-4 pt-3 flex flex-col gap-1 flex-1 border-t border-line">
       <p class="text-[11px] font-bold uppercase tracking-wider text-brand">${esc(p.marca)}</p>
       <h3 class="font-bold text-sm leading-snug uppercase"><a href="${href}" class="hover:text-brand">${esc(p.nombre)}</a></h3>
       <div class="mt-auto pt-2">${precioHtml(p.precio)}</div>
       <p class="text-xs text-muted">REF: ${esc(p.ref)} · ${esc(p.genero)}</p>
+      ${cs && cs.nombre !== 'DVS' ? `<p class="text-xs font-bold text-ink uppercase">Color: ${esc(cs.nombre)}</p>` : ''}
     </div>
   </article>`;
 }
@@ -118,3 +130,38 @@ function precioHtml(pr, grande) {
     ? `<p class="${t} font-black text-brand leading-tight">${gs(pr.actual)} <span class="text-xs font-semibold text-muted line-through">${gs(pr.normal)}</span></p>`
     : `<p class="${t} font-black text-ink leading-tight">${gs(pr.actual)}</p>`;
 }
+
+// ---- Carrito (guarda producto + color elegido; vive en el navegador del cliente) ----
+const CARRITO_KEY = 'lc_carrito';
+const claveCarrito = (id, color) => id + '|' + (color || '');
+const carrito = {
+  leer() { try { return JSON.parse(localStorage.getItem(CARRITO_KEY)) || []; } catch { return []; } },
+  guardar(l) { localStorage.setItem(CARRITO_KEY, JSON.stringify(l)); window.dispatchEvent(new Event('carrito')); },
+  tiene(k) { return this.leer().some(x => claveCarrito(x.id, x.color) === k); },
+  agregar(it) { const l = this.leer(), k = claveCarrito(it.id, it.color); if (!l.some(x => claveCarrito(x.id, x.color) === k)) { l.push(it); this.guardar(l); return true; } return false; },
+  quitar(k) { this.guardar(this.leer().filter(x => claveCarrito(x.id, x.color) !== k)); },
+  vaciar() { this.guardar([]); },
+};
+// Atributos del botón "agregar" para un producto y el color elegido (img = foto de ese color).
+function attrsCarrito(p, color, img) {
+  return `data-cart="${esc(claveCarrito(p.id, color))}" data-id="${esc(p.id)}" data-nombre="${esc(p.nombre)}" data-marca="${esc(p.marca)}" data-color="${esc(color || '')}" data-img="${esc(img || '')}"`;
+}
+function botonCarrito(p, clases) {
+  const c = p.colorSel || (p.colores || []).find(x => x.img) || (p.colores || [])[0];
+  const color = c ? c.nombre : '', en = carrito.tiene(claveCarrito(p.id, color));
+  return `<button type="button" ${attrsCarrito(p, color, c && c.img)} aria-label="Agregar al carrito" title="${en ? 'En el carrito' : 'Agregar al carrito'}" class="${clases} flex items-center justify-center shadow-md transition-colors ${en ? 'bg-brand text-white' : 'bg-white text-brand hover:bg-brand hover:text-white'}"><span class="material-symbols-outlined text-[20px]">${en ? 'check' : 'add_shopping_cart'}</span></button>`;
+}
+function avisoCarrito(txt) {
+  let t = document.getElementById('aviso-carrito');
+  if (!t) { t = document.createElement('div'); t.id = 'aviso-carrito'; t.setAttribute('role', 'status'); t.className = 'fixed bottom-24 left-1/2 -translate-x-1/2 z-[60] bg-ink text-white text-sm font-bold rounded-md px-4 py-3 shadow-lg transition-opacity'; document.body.appendChild(t); }
+  t.innerHTML = txt + ' · <a href="carrito.html" class="underline">Ver carrito</a>'; t.style.opacity = 1;
+  clearTimeout(t._h); t._h = setTimeout(() => { t.style.opacity = 0; }, 2800);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-cart]'); if (!b) return;
+  e.preventDefault();
+  const d = b.dataset;
+  const nuevo = carrito.agregar({ id: d.id, nombre: d.nombre, marca: d.marca, color: d.color, img: d.img });
+  document.querySelectorAll('[data-cart]').forEach(x => { if (x.dataset.cart === d.cart) { x.classList.remove('bg-white', 'text-brand', 'hover:bg-brand', 'hover:text-white'); x.classList.add('bg-brand', 'text-white'); const i = x.querySelector('.material-symbols-outlined'); if (i) i.textContent = 'check'; } });
+  avisoCarrito(nuevo ? 'Agregado al carrito' : 'Ya está en el carrito');
+});
