@@ -42,7 +42,7 @@
           </div>
           <div class="bg-soft border border-line rounded-2xl p-4 flex items-center gap-3">
             <span class="material-symbols-outlined text-brand">sell</span>
-            <div><p class="font-bold text-sm">Precio mayorista: consultar</p><p id="disp" class="text-xs text-muted flex items-center gap-2"></p></div>
+            <div><p class="text-[11px] font-bold uppercase tracking-wider text-muted">Precio mayorista (unidad)</p>${precioHtml(p.precio, true)}<p id="disp" class="text-xs text-muted flex items-center gap-2"></p></div>
           </div>
           ${unico ? '' : `<div>
             <div class="flex items-center justify-between mb-2"><h2 class="font-extrabold text-sm uppercase tracking-wide text-brand">Color</h2><span id="color-sel" class="text-xs text-muted uppercase"></span></div>
@@ -53,7 +53,7 @@
             <p class="text-xs text-muted mt-2">Indicá cuántos pares/unidades querés de cada talle. Máximo según stock.</p>
           </div>
           <div class="flex flex-col sm:flex-row gap-2">
-                        <a id="consultar" href="#" target="_blank" rel="noopener" class="flex-1 bg-brand text-white font-extrabold rounded-full px-6 py-3.5 flex items-center justify-center gap-2 hover:bg-brand-dark transition-colors"><span class="material-symbols-outlined">chat</span>Consultar precio mayorista</a>
+                        <a id="consultar" href="#" target="_blank" rel="noopener" class="flex-1 bg-brand text-white font-extrabold rounded-full px-6 py-3.5 flex items-center justify-center gap-2 hover:bg-brand-dark transition-colors"><span class="material-symbols-outlined">chat</span>Pedir por WhatsApp</a>
           </div>
           <ul class="grid sm:grid-cols-3 gap-2 text-xs font-semibold text-muted">
             <li class="flex items-center gap-2"><span class="material-symbols-outlined text-brand">local_shipping</span>Entregas ágiles</li>
@@ -68,7 +68,7 @@
       </div>`;
 
     const totalQ = () => Object.values(st.qty).reduce((a, b) => a + b, 0);
-    const consulta = () => waUrl(`Hola La Costa, me interesa por mayor: ${p.nombre} (${p.marca}) REF ${p.ref}` + (st.color.nombre !== 'DVS' ? `, color ${st.color.nombre}` : '') + (totalQ() ? ', talles: ' + Object.entries(st.qty).map(([t, q]) => t + ' x' + q).join(', ') : '') + '. ¿Cuál es el precio mayorista y la disponibilidad?');
+    const consulta = () => waUrl(`Hola La Costa, me interesa por mayor: ${p.nombre} (${p.marca}) REF ${p.ref}` + (st.color.nombre !== 'DVS' ? `, color ${st.color.nombre}` : '') + (totalQ() ? ', talles: ' + Object.entries(st.qty).map(([t, q]) => t + ' x' + q).join(', ') : '') + '. ¿Me confirman disponibilidad y condiciones?');
 
     function pintar() {
       const c = st.color, img = c.imgGrande || c.img;

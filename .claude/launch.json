@@ -1,6 +1,6 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "lacostasrl", "runtimeExecutable": "python", "runtimeArgs": ["-m", "http.server", "5501"], "port": 5501 }
+    { "name": "lacostasrl", "runtimeExecutable": "node", "runtimeArgs": ["dev-server.js"], "port": 5501 }
   ]
 }
