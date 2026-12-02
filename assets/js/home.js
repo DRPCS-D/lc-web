@@ -1,0 +1,42 @@
+(function () {
+  const $ = id => document.getElementById(id);
+  // Marcas destacadas (de la web actual). Ajustar a mano; al hacer clic filtran el catálogo.
+  const MARCAS = ['TOPPER', 'KELME', 'LIVE UP', 'ONEPRO', 'PATACHOCA', 'FREE WAY', 'PETITE JOLIE', 'MITCHELL & NESS', 'VITORIA', 'WORLD COLOR', 'MININAS', 'MOLTEN', 'RAINHA', 'RAMARIM', 'DANNA LU', 'STREET STAR', 'KGERON', 'PCH'];
+
+  $('cta-wa').href = waUrl('Hola La Costa, quiero abrir una cuenta mayorista.');
+
+  // Banners de la portada. Agregar más imágenes (idealmente 1920x750) a assets/img/banners/ y sumarlas acá.
+  // href: a dónde lleva al hacer clic (catálogo filtrado por marca, por ejemplo).
+  const BANNERS = [
+    { img: 'assets/img/banners/ramarim.webp', alt: 'Ramarim — nueva colección', href: 'catalogo.html?marca=RAMARIM' },
+  ];
+  (function banner() {
+    const track = $('banner-track'), dots = $('banner-dots'), n = BANNERS.length;
+    track.innerHTML = BANNERS.map((b, i) => `<a href="${b.href}" class="w-full shrink-0 block" aria-label="${esc(b.alt)}" ${i ? 'tabindex="-1"' : ''}><img src="${b.img}" alt="${esc(b.alt)}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} class="w-full h-auto min-h-[200px] object-cover"></a>`).join('');
+    if (n < 2) return;
+    let i = 0, t;
+    const go = k => { i = (k + n) % n; track.style.transform = `translateX(-${i * 100}%)`; [...dots.children].forEach((d, j) => d.classList.toggle('bg-white', j === i)); };
+    dots.innerHTML = BANNERS.map((b, j) => `<button type="button" aria-label="Banner ${j + 1}" data-i="${j}" class="w-2.5 h-2.5 rounded-full bg-white/50 border border-white/70"></button>`).join('');
+    ['banner-prev', 'banner-next', 'banner-dots'].forEach(id => $(id).classList.remove('hidden'));
+    $('banner-prev').onclick = () => { go(i - 1); reiniciar(); };
+    $('banner-next').onclick = () => { go(i + 1); reiniciar(); };
+    dots.onclick = e => { const b = e.target.closest('[data-i]'); if (b) { go(+b.dataset.i); reiniciar(); } };
+    const reiniciar = () => { clearInterval(t); if (!matchMedia('(prefers-reduced-motion: reduce)').matches) t = setInterval(() => go(i + 1), 6000); };
+    go(0); reiniciar();
+  })();
+
+  const marcaLink = m => `catalogo.html?marca=${encodeURIComponent(m)}`;
+  const cinta = MARCAS.map(m => `<a href="${marcaLink(m)}" class="hover:text-brand transition-colors whitespace-nowrap">${esc(m)}</a>`).join('');
+  $('cinta').innerHTML = cinta + cinta; // duplicado para el bucle continuo
+  $('cinta').querySelectorAll('a').forEach((a, i) => { if (i >= MARCAS.length) { a.tabIndex = -1; a.setAttribute('aria-hidden', 'true'); } });
+  $('marcas-grid').innerHTML = MARCAS.map(m => `<a href="${marcaLink(m)}" class="card-lift bg-white border border-line rounded-2xl py-6 px-3 text-center font-black uppercase tracking-wide text-sm text-ink hover:text-brand">${esc(m)}</a>`).join('');
+
+  // Productos reales desde la API (orden: más vendidos)
+  pagina({ size: 12 }).then(r => {
+    const items = r.items.filter(p => p.imagen);
+    const dest = items.slice(0, 8);
+    $('destacados').innerHTML = (dest.length ? dest : items).map(cardApi).join('');
+  }).catch(() => {
+    $('destacados-err').classList.remove('hidden');
+  });
+})();

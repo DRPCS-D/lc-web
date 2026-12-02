@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#9f1814">
+<title>Producto — La Costa SRL</title>
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="assets/js/tailwind-config.js"></script>
+<link rel="stylesheet" href="assets/css/lacosta.css">
+</head>
+<body class="bg-white text-ink antialiased">
+<div id="site-header" data-active="catalogo"></div>
+
+<main>
+  <div id="detalle" class="max-w-7xl mx-auto px-4 py-8"></div>
+
+  <section id="relacionados-wrap" class="hidden max-w-7xl mx-auto px-4 pb-14">
+    <div class="flex items-end justify-between mb-4">
+      <h2 class="text-2xl font-black">También te puede <span class="text-brand">interesar</span></h2>
+      <a id="ver-mas" href="catalogo.html" class="text-sm font-bold text-brand hover:underline">Ver todo</a>
+    </div>
+    <div id="relacionados" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
+  </section>
+</main>
+
+<div id="site-footer"></div>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/layout.js"></script>
+<script src="assets/js/producto.js"></script>
+</body>
+</html>
