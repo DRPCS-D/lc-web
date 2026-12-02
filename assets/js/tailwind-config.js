@@ -3,15 +3,15 @@ tailwind.config = {
     extend: {
       colors: {
         brand: { DEFAULT: '#9f1814', dark: '#7c1210', deep: '#b9040f' },
-        accent: '#fff1e6',
-        ink: '#111827',
-        night: '#0b1220',
-        muted: '#6b7280',
-        soft: '#f8fafc',
-        line: '#e5e7eb',
+        accent: '#e6e6e6',
+        ink: '#000000',
+        night: '#000000',
+        muted: '#666666',
+        soft: '#f5f5f5',
+        line: '#e6e6e6',
       },
       borderRadius: { card: '18px' },
-      fontFamily: { sans: ['system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'sans-serif'] },
+      fontFamily: { sans: ['Ubuntu', 'system-ui', 'sans-serif'], titulo: ['Agressive', 'Ubuntu', 'system-ui', 'sans-serif'] },
     },
   },
 };

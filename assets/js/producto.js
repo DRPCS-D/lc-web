@@ -79,7 +79,7 @@
           <input type="number" min="0" max="${t.stock}" value="${st.qty[t.talle] || ''}" placeholder="0" data-t="${esc(t.talle)}" ${t.stock > 0 ? '' : 'disabled'} aria-label="Cantidad talle ${esc(t.talle)}" class="w-full text-center border border-line rounded-lg py-1 text-sm focus:outline-none focus:border-brand"></label>`).join('');
       const cs = $('colores');
       if (cs) {
-        cs.innerHTML = lista.map((x, i) => `<button type="button" data-c="${i}" title="${esc(x.nombre)}" class="w-16 h-16 bg-white rounded-xl border-2 ${x === c ? 'border-brand' : 'border-line hover:border-slate-400'} overflow-hidden">${x.img ? `<img src="${x.img}" alt="${esc(x.nombre)}" referrerpolicy="no-referrer" class="w-full h-full object-contain">` : `<span class="text-[10px] text-muted px-1">${esc(x.nombre)}</span>`}</button>`).join('');
+        cs.innerHTML = lista.map((x, i) => `<button type="button" data-c="${i}" title="${esc(x.nombre)}" class="w-16 h-16 bg-white rounded-xl border-2 ${x === c ? 'border-brand' : 'border-line hover:border-neutral-400'} overflow-hidden">${x.img ? `<img src="${x.img}" alt="${esc(x.nombre)}" referrerpolicy="no-referrer" class="w-full h-full object-contain">` : `<span class="text-[10px] text-muted px-1">${esc(x.nombre)}</span>`}</button>`).join('');
         $('color-sel').textContent = c.nombre;
       }
       resumen();

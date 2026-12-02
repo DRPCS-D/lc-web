@@ -58,14 +58,14 @@
     ['Facebook', LC.facebook, '<path d="M24 12a12 12 0 1 0-13.9 11.9v-8.4H7.1V12h3V9.4c0-3 1.8-4.7 4.5-4.7 1.3 0 2.7.2 2.7.2v3h-1.5c-1.5 0-2 .9-2 1.9V12h3.4l-.5 3.5h-2.9v8.4A12 12 0 0 0 24 12z"/>'],
     ['Instagram', LC.instagram, '<path d="M12 2.2c3.2 0 3.6 0 4.8.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.8.1s-3.6 0-4.8-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 3.900 4 2.400 7.200 2.300 8.400 2.200 8.800 2.200 12 2.200zM12 0C8.700 0 8.300 0 7.100.1 2.700.3.300 2.700.1 7.100 0 8.300 0 8.700 0 12s0 3.700.1 4.900c.2 4.400 2.600 6.800 7 7C8.300 24 8.700 24 12 24s3.700 0 4.900-.1c4.400-.2 6.800-2.600 7-7 .1-1.200.1-1.600.1-4.900s0-3.700-.1-4.900c-.2-4.400-2.600-6.800-7-7C15.700 0 15.300 0 12 0zm0 5.800a6.200 6.200 0 1 0 0 12.400 6.200 6.200 0 0 0 0-12.400zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.400-11.800a1.400 1.400 0 1 0 0 2.900 1.400 1.400 0 0 0 0-2.900z"/>'],
     ['WhatsApp', waUrl(), '<path d="M17.500 14.400c-.3-.1-1.800-.9-2-1-.3-.1-.5-.1-.7.1-.2.3-.8 1-.9 1.200-.2.200-.3.200-.6.100-.3-.1-1.300-.5-2.400-1.500-.9-.8-1.500-1.800-1.700-2.100-.2-.3 0-.5.100-.6l.4-.5c.1-.2.200-.3.300-.5.100-.2 0-.4 0-.5-.1-.1-.7-1.600-.9-2.200-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.100-.8.400-.3.300-1 1-1 2.500s1.100 2.900 1.200 3.100c.1.200 2.100 3.200 5.100 4.500.7.300 1.300.5 1.700.6.700.2 1.400.2 1.900.1.600-.1 1.800-.7 2-1.400.3-.7.3-1.300.2-1.400-.1-.1-.3-.2-.6-.3zM12 21.800c-1.800 0-3.500-.5-5-1.400l-.4-.2-3.700 1 1-3.600-.2-.4A9.800 9.800 0 1 1 12 21.800zM12 0a12 12 0 0 0-10.300 18L0 24l6.200-1.600A12 12 0 1 0 12 0z"/>'],
-  ].map(([n, href, d]) => `<a href="${href}" target="_blank" rel="noopener" aria-label="${n}" title="${n}" class="w-11 h-11 rounded-full bg-white/10 hover:bg-white hover:text-brand text-slate-200 flex items-center justify-center transition-colors"><svg viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5" aria-hidden="true">${d}</svg></a>`).join('');
+  ].map(([n, href, d]) => `<a href="${href}" target="_blank" rel="noopener" aria-label="${n}" title="${n}" class="w-11 h-11 rounded-full bg-white/10 hover:bg-white hover:text-brand text-white flex items-center justify-center transition-colors"><svg viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5" aria-hidden="true">${d}</svg></a>`).join('');
   const f = document.getElementById('site-footer');
   if (f) {
-    f.outerHTML = `<footer id="contacto" class="bg-night text-slate-300 pt-14">
+    f.outerHTML = `<footer id="contacto" class="bg-night text-white/75 pt-14">
       <div class="max-w-7xl mx-auto px-4 grid grid-cols-2 md:grid-cols-4 gap-10 pb-10">
         <div class="col-span-2 md:col-span-1 flex flex-col gap-4">
           <img src="assets/img/logo.svg" alt="La Costa SRL" class="h-9 w-auto self-start">
-          <p class="text-sm">Mayorista líder en calzados, ropa y artículos deportivos. Variedad, stock preparado y atención personalizada para comercios.</p>
+          <p class="text-sm">Distribuidora con más de 27 años de trayectoria en calzados casuales y deportivos. Más de 30 marcas y más de 400 tiendas en todo Paraguay.</p>
           <div class="flex gap-3">${REDES}</div>
         </div>
         <div><h5 class="text-white font-extrabold mb-4">Catálogo</h5>
@@ -86,7 +86,7 @@
             <li class="flex gap-2"><span class="material-symbols-outlined text-[18px] text-accent">call</span><a class="hover:text-white" href="tel:+59561504285">${LC.telefono}</a></li>
             <li class="flex gap-2"><span class="material-symbols-outlined text-[18px] text-accent">mail</span><a class="hover:text-white" href="mailto:${LC.email}">${LC.email}</a></li></ul></div>
       </div>
-      <div class="py-5 text-center text-xs text-slate-500">© ${new Date().getFullYear()} La Costa S.R.L. Todos los derechos reservados.</div>
+      <div class="py-5 text-center text-xs text-white/50">© ${new Date().getFullYear()} La Costa S.R.L. Todos los derechos reservados.</div>
     </footer>`;
   }
 })();
