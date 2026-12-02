@@ -18,3 +18,8 @@ Vienen de la API de solo lectura "Catálogo Productos" (Supabase, clave pública
 Probar en local: `python -m http.server 5501` y abrir http://localhost:5501
 
 El sitio está marcado `noindex` (meta, `robots.txt`, `vercel.json`) hasta decidir publicarlo.
+
+## Publicar en Vercel
+Proyecto estático, sin build: importar el repo en Vercel con *Framework Preset: Other*, sin comando de build y con la raíz como directorio de salida. `vercel.json` ya trae los encabezados.
+
+**Antes de apuntar el dominio definitivo** hay que quitar el `noindex`: la etiqueta `<meta name="robots">` de los 3 HTML, el encabezado `X-Robots-Tag` de `vercel.json` y el `Disallow: /` de `robots.txt` (reemplazarlo por `Allow: /`).
