@@ -20,5 +20,3 @@ Probar en local: `node dev-server.js` y abrir http://localhost:5501 (sirve los e
 
 ## Publicar en Vercel
 Proyecto estático, sin build: importar el repo en Vercel con *Framework Preset: Other*, sin comando de build y con la raíz como directorio de salida. `vercel.json` ya trae los encabezados.
-
-**Antes de apuntar el dominio definitivo** hay que quitar el `noindex`: la etiqueta `<meta name="robots">` de los 3 HTML, el encabezado `X-Robots-Tag` de `vercel.json` y el `Disallow: /` de `robots.txt` (reemplazarlo por `Allow: /`).
