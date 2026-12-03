@@ -25,7 +25,7 @@
       </div>
       <header class="sticky top-0 z-50 bg-brand shadow-md">
         <div class="max-w-7xl mx-auto px-4 h-[68px] flex items-center justify-between gap-4">
-          <a href="index.html" class="shrink-0" aria-label="La Costa SRL - inicio"><img src="assets/img/logo.svg" alt="La Costa" class="h-7 sm:h-8 w-auto logo-white"></a>
+          <a href="index.html" class="shrink-0" aria-label="La Costa SRL - inicio"><img src="assets/img/logo.svg" alt="La Costa" class="h-5 min-[420px]:h-7 sm:h-8 w-auto logo-white"></a>
           <nav class="hidden xl:flex items-stretch h-[68px] self-stretch" aria-label="Principal">${nav}</nav>
           <div class="flex items-center gap-2">
             <form action="catalogo.html" class="hidden md:flex items-center bg-white rounded-full pl-4 pr-1 py-1 gap-2">
