@@ -1,4 +1,4 @@
-(function () {
+configLista.then(function () {
   const MIN = 24; // tarjetas mínimas que se agregan en cada carga
   const $ = id => document.getElementById(id);
   const params = new URLSearchParams(location.search);
@@ -110,4 +110,4 @@
   renderFiltros();
   filtrosApi().then(f => { marcas = (f.marcas || []).filter(m => !/MUESTRA/i.test(m)); renderFiltros(); }).catch(() => {});
   cargar(false);
-})();
+});

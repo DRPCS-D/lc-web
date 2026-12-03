@@ -1,15 +1,17 @@
-(function () {
+configLista.then(function () {
   const $ = id => document.getElementById(id);
   // Marcas destacadas (de la web actual). Ajustar a mano; al hacer clic filtran el catálogo.
-  const MARCAS = ['TOPPER', 'KELME', 'LIVE UP', 'ONEPRO', 'PATACHOCA', 'FREE WAY', 'PETITE JOLIE', 'MITCHELL & NESS', 'VITORIA', 'WORLD COLOR', 'MININAS', 'MOLTEN', 'RAINHA', 'RAMARIM', 'DANNA LU', 'STREET STAR', 'KGERON', 'PCH'];
+  const MARCAS_BASE = ['TOPPER', 'KELME', 'LIVE UP', 'ONEPRO', 'PATACHOCA', 'FREE WAY', 'PETITE JOLIE', 'MITCHELL & NESS', 'VITORIA', 'WORLD COLOR', 'MININAS', 'MOLTEN', 'RAINHA', 'RAMARIM', 'DANNA LU', 'STREET STAR', 'KGERON', 'PCH'];
 
+  const MARCAS = CONFIG.marcas || MARCAS_BASE;
   $('cta-wa').href = waUrl('Hola La Costa, quiero abrir una cuenta mayorista.');
 
   // Banners de la portada. Agregar más imágenes (idealmente 1920x750) a assets/img/banners/ y sumarlas acá.
   // href: a dónde lleva al hacer clic (catálogo filtrado por marca, por ejemplo).
-  const BANNERS = [
+  const BANNERS_BASE = [
     { img: 'assets/img/banners/ramarim.webp', alt: 'Ramarim — nueva colección', href: 'catalogo.html?marca=RAMARIM' },
   ];
+  const BANNERS = CONFIG.banners ? CONFIG.banners.map(b => ({ img: b.imagen, alt: b.alt, href: b.href })) : BANNERS_BASE;
   (function banner() {
     const track = $('banner-track'), dots = $('banner-dots'), n = BANNERS.length;
     track.innerHTML = BANNERS.map((b, i) => `<a href="${b.href}" class="w-full shrink-0 block" aria-label="${esc(b.alt)}" ${i ? 'tabindex="-1"' : ''}><img src="${b.img}" alt="${esc(b.alt)}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} class="w-full h-auto min-h-[200px] object-cover"></a>`).join('');
@@ -32,9 +34,9 @@
   $('marcas-grid').innerHTML = MARCAS.map(m => `<a href="${marcaLink(m)}" class="card-lift bg-white border border-line rounded-2xl py-6 px-3 text-center font-black uppercase tracking-wide text-sm text-ink hover:text-brand">${esc(m)}</a>`).join('');
 
   // Nuevos ingresos: los ids más altos primero, con un máximo de 2 tarjetas por marca para que no domine una sola.
-  const POR_MARCA = 2, TOTAL_NUEVOS = 8;
+  const POR_MARCA = CONFIG.nuevos.por_marca, TOTAL_NUEVOS = CONFIG.nuevos.total;
   $('nuevos').innerHTML = skeletons(TOTAL_NUEVOS);
-  pagina({ size: 100, orden: 'nuevos' }).then(r => {
+  pagina({ size: Math.min(100, CONFIG.nuevos.pool), orden: 'nuevos' }).then(r => {
     const cuenta = {}, sel = [];
     for (const t of porColor(r.items)) {
       if ((cuenta[t.marca] = (cuenta[t.marca] || 0) + 1) > POR_MARCA) continue;
@@ -54,4 +56,4 @@
     $('destacados').innerHTML = '';
     $('destacados-err').classList.remove('hidden');
   });
-})();
+});

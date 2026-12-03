@@ -1,0 +1,119 @@
+# Plan: configuración en base de datos y panel `/admin`
+
+Objetivo: sacar del código las reglas que hoy filtran y agrupan el catálogo (stock mínimo, sin foto, subgrupos ocultos, categorías, tipos, banners) y poder verlas y cambiarlas desde un panel, sin tocar archivos ni volver a desplegar.
+
+## 1. Alcance
+
+**Entra en el panel**
+
+| Configuración | Dónde está hoy |
+|---|---|
+| Stock mínimo por color (calzados 6, resto 4) | `stockMinimo` en `assets/js/api.js` |
+| Ocultar colores sin foto | `porColor` en `api.js` |
+| Subgrupos ocultos (MKT, MUESTRA, EQUIPO INFORMATICO…) | `LC.ocultar` |
+| Subgrupo → categoría (Calzados, Ropa, Accesorios, Deportes interna) | `CAT_REGLAS` (expresiones regulares) |
+| Tipos (Social, Casual, Escolar, Deportes) y sus subgrupos | `TIPOS` |
+| "Nuevos ingresos": cuántos y máximo por marca | `home.js` (8 y 2) |
+| Banners de la portada | `BANNERS` en `home.js` |
+| Marcas destacadas de la cinta | `MARCAS` en `home.js` |
+| Mensajes de WhatsApp y teléfono | `LC` en `api.js` |
+
+**No entra:** productos, precios y stock. Siguen viniendo de la API mayorista, que es del sistema de la empresa. El panel solo guarda reglas sobre esos datos.
+
+## 2. Arquitectura
+
+```
+Navegador ──► /api/config (Vercel, caché 60 s) ──► Supabase (proyecto propio, solo lectura)
+Navegador ──► /api/mayorista (ya existe)        ──► Supabase de productos (sistema)
+/admin     ──► Supabase Auth + tablas de config (escritura, solo administradores)
+```
+
+- **Proyecto Supabase propio** para la web. No se escribe nada en la base de productos del sistema.
+- **Lectura pública** de la configuración a través de `/api/config`, que devuelve un único JSON armado y lo guarda en caché. La web no queda más lenta ni depende de Supabase en cada visita.
+- **Copia por defecto** en el código (`assets/js/config.default.js`). Si `/api/config` falla, la web usa esa copia y sigue funcionando igual que hoy.
+- **Escritura solo desde `/admin`**, con login. La clave `service_role` nunca llega al navegador.
+
+## 3. Modelo de datos
+
+Los nombres de subgrupo, categoría y tipo se guardan tal cual vienen de la API (sin tildes, mayúsculas).
+
+| Tabla | Columnas principales | Uso |
+|---|---|---|
+| `config` | `clave` (pk), `valor` (jsonb), `actualizado_en`, `actualizado_por` | Valores sueltos: `stock_minimo`, `ocultar_sin_foto`, `nuevos`, `whatsapp`… |
+| `categorias` | `clave` (pk), `etiqueta`, `orden`, `en_filtro` (bool) | Calzados, Ropa, Accesorios; `deporte` y `otros` con `en_filtro = false` |
+| `subgrupos` | `nombre` (pk), `categoria` (fk), `oculto` (bool), `nota`, `visto_en` | Un renglón por subgrupo de la API: a qué categoría va y si se oculta |
+| `tipos` | `clave` (pk), `etiqueta`, `orden`, `activo` | Social, Casual, Escolar, Deportes |
+| `tipo_subgrupos` | `tipo` (fk), `subgrupo` (fk) | Qué subgrupos agrupa cada tipo |
+| `stock_minimo` | `categoria` (fk, null = resto), `minimo` (int) | 6 para calzados, 4 para el resto |
+| `banners` | `id`, `imagen`, `alt`, `href`, `orden`, `activo`, `desde`, `hasta` | Carrusel de la portada (imágenes en Supabase Storage) |
+| `marcas_cinta` | `marca`, `orden`, `activo` | Cinta y grilla de marcas de la portada |
+| `admins` | `email` (pk), `rol` | Quién puede entrar al panel |
+| `auditoria` | `id`, `tabla`, `accion`, `antes` (jsonb), `despues` (jsonb), `usuario`, `fecha` | Historial de cambios, lo llena un trigger |
+
+**Cambio de enfoque importante:** hoy las categorías salen de expresiones regulares sobre el nombre del subgrupo. En la base pasa a una tabla `subgrupos` donde se asigna cada uno a mano. Es más fácil de entender y de editar en un panel, y cuando aparece un subgrupo nuevo en la API se detecta solo y queda como **"Sin asignar"** hasta que alguien lo clasifique.
+
+### Seguridad (RLS)
+- `select` público (rol `anon`) en las tablas de configuración. No contienen nada sensible.
+- `insert`/`update`/`delete` solo para usuarios autenticados cuyo email esté en `admins`.
+- `auditoria` y `admins` sin lectura pública.
+
+## 4. Cambios en la web
+
+1. `api/config.js`: arma el JSON y lo cachea (`s-maxage=60, stale-while-revalidate=300`).
+2. `api.js`: pide la configuración una vez al iniciar (`cargarConfig()`), con la copia por defecto como respaldo, y reemplaza las constantes `LC.ocultar`, `CAT_REGLAS`, `TIPOS`, `stockMinimo`, etc.
+3. `home.js`: lee banners, marcas y parámetros de "Nuevos ingresos" desde la configuración.
+4. El catálogo, el menú y los filtros siguen funcionando igual para el visitante.
+
+## 5. Panel `/admin`
+
+Página estática en `/admin`, con `noindex`, fuera de `robots.txt` y sin enlaces desde el sitio. Login con correo y clave de Supabase Auth (opcional: autenticación de dos pasos).
+
+**Pantallas**
+1. **Resumen (solo lectura, es el primer entregable).** Lista todas las reglas vigentes: mínimos, sin foto, subgrupos ocultos, categorías, tipos. Con un botón "Auditar catálogo" que recorre la API y muestra cuántos productos y colores afecta cada regla (cuántos se ocultan por stock bajo, cuántos por falta de foto).
+2. **Subgrupos.** Tabla con todos los subgrupos: categoría, oculto, tipos a los que pertenece, cantidad de productos. Avisa los nuevos "Sin asignar".
+3. **Tipos y categorías.** Crear, renombrar, ordenar y asignar subgrupos.
+4. **Reglas de visibilidad.** Stock mínimo por categoría, ocultar sin foto, parámetros de "Nuevos ingresos".
+5. **Portada.** Banners (subir imagen, enlace, fechas de vigencia, orden) y marcas de la cinta.
+6. **Mensajes y contacto.** Teléfono y textos de WhatsApp.
+7. **Historial.** Quién cambió qué y cuándo, con botón "Restaurar este valor".
+
+**Reglas del panel:** confirmar antes de guardar, mostrar "Vista previa" del efecto (cuántos productos cambian) y no permitir dejar un subgrupo sin categoría ni vaciar un tipo sin avisar.
+
+## 6. Fases
+
+| Fase | Contenido | Resultado verificable |
+|---|---|---|
+| 0 | Crear el proyecto Supabase y las tablas con RLS | Tablas creadas y `select` público probado |
+| 1 | Cargar la configuración actual del código (subgrupos con su categoría, tipos, mínimos) | La base replica lo que hace hoy la web |
+| 2 | `api/config.js` y que `api.js` lea de ahí con respaldo | El sitio se ve y filtra igual que antes; con la base caída sigue andando |
+| 3 | `/admin` de solo lectura: login y pantalla Resumen con auditoría | Ves todos los filtros y cuánto afectan |
+| 4 | Edición: subgrupos, tipos, mínimos y portada, con historial | Un cambio en el panel se ve en la web en ~1 minuto |
+| 5 | Banners con subida de imágenes, vigencia y marcas de la cinta | Se cambia el banner sin tocar código |
+
+Cada fase se puede subir sola y no rompe la anterior.
+
+## 7. Riesgos y cómo se cubren
+
+- **Configuración mal cargada rompe el catálogo.** Confirmación antes de guardar, vista previa del efecto e historial con restauración.
+- **La base cae o responde lento.** Caché en Vercel y copia por defecto en el código.
+- **Subgrupo nuevo en el sistema.** Se detecta y queda "Sin asignar" visible; mientras tanto aparece solo sin filtro, igual que `VARIOS` hoy.
+- **Acceso indebido al panel.** Login, lista de administradores, RLS y claves solo en el servidor.
+- **Auditoría lenta.** Recorrer ~1.300 productos son ~14 llamadas de 100; se hace a pedido, con barra de progreso y resultado guardado en caché.
+
+## 8. Decisiones tomadas
+
+1. Administrador: `diagorr@gmail.com` (se pueden sumar más en la tabla `admins`).
+2. Autenticación de dos pasos: sí.
+3. `VARIOS` y cualquier subgrupo se pueden ocultar o deshabilitar desde el panel (campo `oculto` de `subgrupos`). Hoy `VARIOS` sigue visible solo sin filtros, como hasta ahora.
+4. Los banners se suben desde el panel (bucket `banners` de Supabase Storage).
+5. Región: São Paulo (`sa-east-1`).
+
+## 9. Estado
+
+- **Fase 0 y 1 hechas (3 de diciembre de 2026):** proyecto Supabase `lacosta-web-config` (id `gfpjwvnblglbgiszcwzn`, São Paulo, organización PatachocaAI, costo $0).
+  Tablas creadas con RLS y auditoría, y configuración actual cargada: 97 subgrupos, 4 tipos con 27 asignaciones, stock mínimo, banner de Ramarim, 18 marcas, y el administrador.
+  Verificado con la clave pública: lectura de la configuración permitida; `admins`, `auditoria` y escrituras bloqueadas.
+- **Fase 2 hecha:** `api/config.js` lee las tablas y la web (`api.js`, `catalogo.js`, `home.js`) usa esa configuración: categorías por subgrupo, subgrupos ocultos, tipos, stock mínimo, ocultar sin foto, parámetros de "Nuevos ingresos", banners y marcas de la cinta. Si la configuración no responde en 3 s o falla, la web usa los valores del código (probado). Un subgrupo que no esté en la tabla se clasifica con las expresiones regulares de respaldo.
+  Aún no se leen de la base: el número de WhatsApp (`config.whatsapp`) y los mensajes.
+- **Caché:** `/api/config` se guarda 60 s en Vercel y el navegador puede servir hasta ~5 min la versión anterior mientras actualiza; un cambio del panel puede tardar unos minutos en verse.
+- **Siguiente:** fase 3 (`/admin` con login y pantalla Resumen).

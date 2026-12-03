@@ -25,7 +25,8 @@ const CAT_REGLAS = [
   ['accesorio', /^(KEPIS|LENTES|CINTO|LLAVERO|PULSERA|BOTELLA|TERMO|ACCESORIO)/],
 ];
 const subNorm = s => (s || '').trim().toUpperCase();
-const catDe = sub => { const s = subNorm(sub); const r = CAT_REGLAS.find(([, re]) => re.test(s)); return r ? r[0] : 'otros'; };
+// Subgrupo -> categoría: primero lo que diga la configuración (panel); si el subgrupo es nuevo, vale el patrón de arriba.
+const catDe = sub => { const s = subNorm(sub); if (CONFIG.subCat[s]) return CONFIG.subCat[s]; const r = CAT_REGLAS.find(([, re]) => re.test(s)); return r ? r[0] : 'otros'; };
 // Tipos (subcategorías) del catálogo: agrupan subgrupos del sistema bajo un nombre comercial. Para sumar uno, agregar una línea.
 // clave: { label, subgrupos: [nombres exactos del subgrupo en la base] }
 // cat: suma todos los subgrupos de esa categoría interna; subgrupos: nombres exactos extra.
@@ -35,9 +36,41 @@ const TIPOS = {
   social: { label: 'Social', subgrupos: ['ZAPATO SOCIAL'] },
   casual: { label: 'Casual', subgrupos: ['ZAPATO URBANO', 'CHAMPION URBANO'] },
 };
+// ---- Configuración desde la base (api/config.js). Los valores de arriba son el respaldo si no responde. ----
+const CONFIG = { subCat: {}, stockMinimo: { calzado: 6, '*': 4 }, ocultarSinFoto: true, nuevos: { total: 8, por_marca: 2, pool: 100 }, banners: null, marcas: null };
+function aplicarConfig(c) {
+  if (Array.isArray(c.categorias) && c.categorias.length) {
+    Object.keys(CATEGORIAS).forEach(k => delete CATEGORIAS[k]);
+    c.categorias.forEach(x => { CATEGORIAS[x.clave] = x.etiqueta; });
+    CAT_OCULTAS.splice(0, CAT_OCULTAS.length, ...c.categorias.filter(x => !x.en_filtro).map(x => x.clave));
+  }
+  if (Array.isArray(c.subgrupos) && c.subgrupos.length) {
+    CONFIG.subCat = Object.fromEntries(c.subgrupos.map(s => [subNorm(s.nombre), s.categoria]));
+    LC.ocultar.splice(0, LC.ocultar.length, ...c.subgrupos.filter(s => s.oculto).map(s => s.nombre));
+  }
+  if (Array.isArray(c.tipos)) {
+    Object.keys(TIPOS).forEach(k => delete TIPOS[k]);
+    c.tipos.forEach(t => { TIPOS[t.clave] = { label: t.etiqueta, subgrupos: t.subgrupos }; });
+  }
+  if (c.stock_minimo && Object.keys(c.stock_minimo).length) CONFIG.stockMinimo = c.stock_minimo;
+  if (typeof c.ocultar_sin_foto === 'boolean') CONFIG.ocultarSinFoto = c.ocultar_sin_foto;
+  if (c.nuevos) CONFIG.nuevos = { ...CONFIG.nuevos, ...c.nuevos };
+  if (Array.isArray(c.banners) && c.banners.length) CONFIG.banners = c.banners;
+  if (Array.isArray(c.marcas) && c.marcas.length) CONFIG.marcas = c.marcas;
+}
+// Las páginas esperan a `configLista` antes de dibujar filtros o pedir productos. Si tarda más de 3 s o falla, se sigue con el respaldo.
+const configLista = (async () => {
+  try {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 3000);
+    const r = await fetch('/api/config', { signal: ctl.signal }); clearTimeout(t);
+    if (r.ok) aplicarConfig(await r.json());
+  } catch {}
+})();
+
 const GRUPO_LABEL = { FEMENINO: 'Femenino', MASCULINO: 'Masculino', UNISEX: 'Unisex', 'INFANTIL FEMENINO': 'Infantil femenino', 'INFANTIL MASCULINO': 'Infantil masculino', 'INFANTIL UNISEX': 'Infantil unisex', 'JUNIOR FEMENINO': 'Junior femenino', 'JUNIOR MASCULINO': 'Junior masculino', 'JUNIOR UNISEX': 'Junior unisex' };
 
 async function rpc(fn, args = {}) {
+  await configLista;
   // La API a veces responde 500 de forma pasajera: se reintenta hasta 3 veces.
   for (let i = 0; ; i++) {
     const r = await fetch(`/api/mayorista?fn=${fn}&a=${encodeURIComponent(JSON.stringify(args))}`);
@@ -144,10 +177,10 @@ function mapProducto(p) {
 
 // Una tarjeta por color: cada producto se repite una vez por cada color con stock. Los colores sin foto no se muestran.
 // Stock mínimo (total del color) para mostrarlo: calzados más de 5 pares, el resto 4 o más.
-const stockMinimo = p => p.categoria === 'calzado' ? 6 : 4;
+const stockMinimo = p => CONFIG.stockMinimo[p.categoria] ?? CONFIG.stockMinimo['*'] ?? 4;
 const colorVisible = (p, c) => c.stock >= stockMinimo(p);
 function porColor(items) {
-  return items.flatMap(p => (p.colores || []).filter(c => colorVisible(p, c) && c.img).map(c => ({ ...p, colorSel: c, imagen: c.img })));
+  return items.flatMap(p => (p.colores || []).filter(c => colorVisible(p, c) && (c.img || !CONFIG.ocultarSinFoto)).map(c => ({ ...p, colorSel: c, imagen: c.img })));
 }
 
 // ---- Presentación ----
