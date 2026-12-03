@@ -2,19 +2,21 @@
 // Requiere api.js cargado antes.
 (function () {
   const links = [
-    ['inicio', 'Inicio', 'index.html'],
-    ['catalogo', 'Catálogo', 'catalogo.html'],
-    ['calzado', 'Calzados', 'catalogo.html?cat=calzado'],
-    ['ropa', 'Ropa', 'catalogo.html?cat=ropa'],
-    ['marcas', 'Marcas', 'index.html#marcas'],
-    ['contacto', 'Contacto', '#contacto'],
+    ['femenino', 'Femenino', 'catalogo.html?grupo=FEMENINO'],
+    ['masculino', 'Masculino', 'catalogo.html?grupo=MASCULINO'],
+    ['infantil', 'Infantil', 'catalogo.html?grupo=INFANTIL'],
+    ['deportes', 'Deportes', 'catalogo.html?cat=deporte'],
   ];
+  // La opción activa sale de la URL: en el catálogo, la que coincide con el filtro de grupo o categoría.
+  const qs = new URLSearchParams(location.search);
+  const enCatalogo = /catalogo\.html$/.test(location.pathname);
+  const esActivo = href => { if (!enCatalogo) return false; const q = new URLSearchParams(href.split('?')[1]); return [...q].every(([k, v]) => qs.get(k) === v); };
 
   const h = document.getElementById('site-header');
   if (h) {
     const active = h.dataset.active;
-    const nav = links.map(([k, t, href]) => `<a href="${href}" class="h-full flex items-center px-4 text-[13px] font-bold uppercase tracking-wider text-white border-b-[3px] transition-colors hover:bg-white/15 ${k === active ? 'border-white' : 'border-transparent'}">${t}</a>`).join('');
-    const navM = links.map(([k, t, href]) => `<a href="${href}" class="block py-3 border-b border-white/15 font-bold uppercase tracking-wider text-sm ${k === active ? 'text-accent' : 'text-white'}">${t}</a>`).join('');
+    const nav = links.map(([k, t, href]) => `<a href="${href}" class="h-full flex items-center px-4 text-[13px] font-bold uppercase tracking-wider text-white border-b-[3px] transition-colors hover:bg-white/15 ${esActivo(href) ? 'border-white' : 'border-transparent'}">${t}</a>`).join('');
+    const navM = links.map(([k, t, href]) => `<a href="${href}" class="block py-3 border-b border-white/15 font-bold uppercase tracking-wider text-sm ${esActivo(href) ? 'text-accent' : 'text-white'}">${t}</a>`).join('');
     h.outerHTML = `<div class="bg-ink text-white text-[13px]">
         <div class="max-w-7xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
           <span class="flex items-center gap-2"><span class="material-symbols-outlined text-accent text-[16px]">local_shipping</span>Entregas ágiles para clientes mayoristas</span>
@@ -63,6 +65,7 @@
     ['Instagram', LC.instagram, '<path d="M12 2.2c3.2 0 3.6 0 4.8.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.8.1s-3.6 0-4.8-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 3.900 4 2.400 7.200 2.300 8.400 2.200 8.800 2.200 12 2.200zM12 0C8.700 0 8.300 0 7.100.1 2.700.3.300 2.700.1 7.100 0 8.300 0 8.700 0 12s0 3.700.1 4.900c.2 4.400 2.600 6.800 7 7C8.300 24 8.700 24 12 24s3.700 0 4.900-.1c4.400-.2 6.800-2.600 7-7 .1-1.200.1-1.600.1-4.900s0-3.700-.1-4.900c-.2-4.400-2.600-6.800-7-7C15.700 0 15.300 0 12 0zm0 5.800a6.200 6.200 0 1 0 0 12.400 6.200 6.200 0 0 0 0-12.400zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.400-11.800a1.400 1.400 0 1 0 0 2.900 1.400 1.400 0 0 0 0-2.900z"/>'],
     ['WhatsApp', waUrl(), '<path d="M17.500 14.400c-.3-.1-1.800-.9-2-1-.3-.1-.5-.1-.7.1-.2.3-.8 1-.9 1.200-.2.200-.3.200-.6.100-.3-.1-1.300-.5-2.400-1.500-.9-.8-1.500-1.800-1.700-2.100-.2-.3 0-.5.100-.6l.4-.5c.1-.2.200-.3.300-.5.100-.2 0-.4 0-.5-.1-.1-.7-1.600-.9-2.200-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.100-.8.400-.3.300-1 1-1 2.500s1.100 2.900 1.200 3.100c.1.200 2.100 3.200 5.100 4.500.7.300 1.300.5 1.700.6.700.2 1.400.2 1.900.1.600-.1 1.800-.7 2-1.400.3-.7.3-1.300.2-1.400-.1-.1-.3-.2-.6-.3zM12 21.800c-1.800 0-3.500-.5-5-1.400l-.4-.2-3.700 1 1-3.600-.2-.4A9.800 9.800 0 1 1 12 21.800zM12 0a12 12 0 0 0-10.300 18L0 24l6.200-1.600A12 12 0 1 0 12 0z"/>'],
   ].map(([n, href, d]) => `<a href="${href}" target="_blank" rel="noopener" aria-label="${n}" title="${n}" class="w-11 h-11 rounded-full bg-white/10 hover:bg-white hover:text-brand text-white flex items-center justify-center transition-colors"><svg viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5" aria-hidden="true">${d}</svg></a>`).join('');
+  window.REDES_HTML = REDES;
   const f = document.getElementById('site-footer');
   if (f) {
     f.outerHTML = `<footer id="contacto" class="bg-night text-white/75 pt-14">
@@ -80,8 +83,9 @@
             <li><a class="hover:text-white" href="catalogo.html?cat=deporte">Deportes</a></li>
             <li><a class="hover:text-white" href="index.html#marcas">Marcas</a></li>
             <li><a class="hover:text-white" href="carrito.html">Mi carrito</a></li></ul></div>
-        <div><h5 class="text-white font-extrabold mb-4">Mayoristas</h5>
+        <div><h5 class="text-white font-extrabold mb-4">La empresa</h5>
           <ul class="space-y-2 text-sm">
+            <li><a class="hover:text-white" href="empresa">Quiénes somos</a></li>
             <li><a class="hover:text-white" href="${waUrl('Hola La Costa, quiero abrir una cuenta mayorista.')}" target="_blank" rel="noopener">Abrir cuenta mayorista</a></li>
             <li><a class="hover:text-white" href="${LC.web}/login" target="_blank" rel="noopener">Acceso clientes</a></li></ul></div>
         <div class="col-span-2 md:col-span-1"><h5 class="text-white font-extrabold mb-4">Contacto</h5>

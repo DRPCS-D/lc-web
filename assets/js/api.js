@@ -24,12 +24,16 @@ const CAT_REGLAS = [
 ];
 const subNorm = s => (s || '').trim().toUpperCase();
 const catDe = sub => { const s = subNorm(sub); const r = CAT_REGLAS.find(([, re]) => re.test(s)); return r ? r[0] : 'otros'; };
-const GRUPO_LABEL = { FEMENINO: 'Femenino', MASCULINO: 'Masculino', 'JUNIOR FEMENINO': 'Junior femenino', 'JUNIOR MASCULINO': 'Junior masculino', 'JUNIOR UNISEX': 'Junior unisex', 'INFANTIL FEMENINO': 'Infantil femenino', 'INFANTIL MASCULINO': 'Infantil masculino', 'INFANTIL UNISEX': 'Infantil unisex', UNISEX: 'Unisex', VARIOS: 'Varios' };
+const GRUPO_LABEL = { FEMENINO: 'Femenino', MASCULINO: 'Masculino', UNISEX: 'Unisex', 'INFANTIL FEMENINO': 'Infantil femenino', 'INFANTIL MASCULINO': 'Infantil masculino', 'INFANTIL UNISEX': 'Infantil unisex', 'JUNIOR FEMENINO': 'Junior femenino', 'JUNIOR MASCULINO': 'Junior masculino', 'JUNIOR UNISEX': 'Junior unisex' };
 
 async function rpc(fn, args = {}) {
-  const r = await fetch(`/api/mayorista?fn=${fn}&a=${encodeURIComponent(JSON.stringify(args))}`);
-  if (!r.ok) throw new Error(fn + ' HTTP ' + r.status);
-  return r.json();
+  // La API a veces responde 500 de forma pasajera: se reintenta hasta 3 veces.
+  for (let i = 0; ; i++) {
+    const r = await fetch(`/api/mayorista?fn=${fn}&a=${encodeURIComponent(JSON.stringify(args))}`);
+    if (r.ok) return r.json();
+    if (r.status < 500 || i >= 2) throw new Error(fn + ' HTTP ' + r.status);
+    await new Promise(res => setTimeout(res, 400 * (i + 1)));
+  }
 }
 
 let _filtros = null;
@@ -42,7 +46,41 @@ async function excluirPara(cats) {
   return subgrupos.filter(s => ocultos.includes(subNorm(s)) || (cats.length && !cats.includes(catDe(s))));
 }
 
-async function pagina({ page = 1, size = 24, search, marca, grupo, cats = [] } = {}) {
+// La API filtra un solo grupo a la vez: con varios grupos tildados se piden por separado, se mezclan y se pagina acá.
+const GRUPOS_ALIAS = { INFANTIL: ['INFANTIL FEMENINO', 'INFANTIL MASCULINO', 'INFANTIL UNISEX', 'JUNIOR FEMENINO', 'JUNIOR MASCULINO', 'JUNIOR UNISEX'] };
+const gruposDe = txt => [...new Set(String(txt || '').split(',').map(x => x.trim().toUpperCase()).filter(Boolean).flatMap(g => GRUPOS_ALIAS[g] || (GRUPO_LABEL[g] ? [g] : [])))];
+// Catálogo "Ver más": se pide a la API de a un tramo por vez (paginado) y se arman tarjetas por color con foto.
+// Con varios grupos tildados se pide un tramo de cada uno y se intercalan.
+function crearCursor({ search, marca, grupos = [], cats = [] }) {
+  const gs = (grupos.length ? grupos : ['']).map(g => ({ g, page: 0, tp: null, total: 0, fin: false }));
+  const cursor = {
+    fin: false, total: 0, // total = productos que devuelve la API para el filtro (suma de los grupos)
+    // Devuelve al menos `minimo` tarjetas nuevas (o todas las que queden). Cada vuelta es una llamada paginada por grupo.
+    async siguiente(minimo = 24, porLlamada = 12) {
+      const nuevas = [];
+      while (nuevas.length < minimo && !cursor.fin) {
+        const activos = gs.filter(x => !x.fin), per = Math.max(2, Math.ceil(porLlamada / gs.length));
+        const rs = await Promise.all(activos.map(x => paginaApi({ page: x.page + 1, size: per, search, marca, grupo: x.g, cats })));
+        const listas = rs.map((r, i) => {
+          const x = activos[i]; x.page++; x.tp = r.total_pages; x.total = r.total; x.fin = x.page >= x.tp;
+          return r.items.map(liviano);
+        });
+        cursor.total = gs.reduce((t, x) => t + x.total, 0); cursor.fin = gs.every(x => x.fin);
+        const mezcla = [];
+        for (let i = 0; listas.some(l => i < l.length); i++) listas.forEach(l => { if (i < l.length) mezcla.push(l[i]); });
+        nuevas.push(...porColor(mezcla));
+      }
+      return nuevas;
+    },
+  };
+  return cursor;
+}
+const liviano = p => ({ ...p, colores: (p.colores || []).map(c => ({ nombre: c.nombre, stock: c.stock, img: c.img })) });
+async function pagina(o = {}) {
+  const q = { page: 1, size: 24, cats: [], ...o };
+  return paginaApi({ ...q, grupo: q.grupo || '' });
+}
+async function paginaApi({ page = 1, size = 24, search, marca, grupo, cats = [] } = {}) {
   const a = { p_page: page, p_size: size };
   if (search) a.p_search = search;
   if (marca) a.p_marca = marca;
@@ -91,12 +129,9 @@ function mapProducto(p) {
   };
 }
 
-// Una tarjeta por color: cada producto se repite una vez por cada color con stock.
+// Una tarjeta por color: cada producto se repite una vez por cada color con stock. Los colores sin foto no se muestran.
 function porColor(items) {
-  return items.flatMap(p => {
-    const todos = p.colores || [], cs = todos.filter(c => c.stock > 0), lista = cs.length ? cs : todos.slice(0, 1);
-    return lista.length ? lista.map(c => ({ ...p, colorSel: c, imagen: c.img || null })) : [p];
-  });
+  return items.flatMap(p => (p.colores || []).filter(c => c.stock > 0 && c.img).map(c => ({ ...p, colorSel: c, imagen: c.img })));
 }
 
 // ---- Presentación ----
@@ -130,6 +165,21 @@ function precioHtml(pr, grande) {
     ? `<p class="${t} font-black text-brand leading-tight">${gs(pr.actual)} <span class="text-xs font-semibold text-muted line-through">${gs(pr.normal)}</span></p>`
     : `<p class="${t} font-black text-ink leading-tight">${gs(pr.actual)}</p>`;
 }
+
+// ---- Skeleton (marcadores animados mientras cargan los productos) ----
+const skeletonCard = () => `<div class="sk-card bg-white border border-line rounded-card overflow-hidden flex flex-col" aria-hidden="true">
+  <div class="sk aspect-square rounded-none"></div>
+  <div class="p-4 pt-3 flex flex-col gap-2 border-t border-line">
+    <div class="sk h-3 w-1/3"></div><div class="sk h-4 w-5/6"></div><div class="sk h-5 w-1/2 mt-2"></div><div class="sk h-3 w-2/3"></div>
+  </div></div>`;
+const skeletons = n => Array.from({ length: n }, skeletonCard).join('');
+const skeletonFicha = () => `<div class="grid lg:grid-cols-2 gap-8 mt-5" aria-hidden="true">
+  <div class="sk aspect-square rounded-card"></div>
+  <div class="flex flex-col gap-4"><div class="sk h-3 w-24"></div><div class="sk h-10 w-3/4"></div><div class="sk h-3 w-32"></div>
+    <div class="sk h-20 w-full rounded-2xl"></div><div class="sk h-4 w-20 mt-2"></div>
+    <div class="flex gap-2"><div class="sk h-16 w-16"></div><div class="sk h-16 w-16"></div><div class="sk h-16 w-16"></div></div>
+    <div class="sk h-4 w-40 mt-2"></div><div class="grid grid-cols-4 gap-2"><div class="sk h-16"></div><div class="sk h-16"></div><div class="sk h-16"></div><div class="sk h-16"></div></div>
+    <div class="sk h-12 w-full rounded-full mt-2"></div></div></div>`;
 
 // ---- Carrito (guarda producto + color elegido; vive en el navegador del cliente) ----
 const CARRITO_KEY = 'lc_carrito';

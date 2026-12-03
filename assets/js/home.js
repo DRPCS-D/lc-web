@@ -32,11 +32,13 @@
   $('marcas-grid').innerHTML = MARCAS.map(m => `<a href="${marcaLink(m)}" class="card-lift bg-white border border-line rounded-2xl py-6 px-3 text-center font-black uppercase tracking-wide text-sm text-ink hover:text-brand">${esc(m)}</a>`).join('');
 
   // Productos reales desde la API (orden: más vendidos)
+  $('destacados').innerHTML = skeletons(8);
   pagina({ size: 12 }).then(r => {
     const items = r.items.filter(p => p.imagen);
     const dest = porColor(items).slice(0, 8);
     $('destacados').innerHTML = (dest.length ? dest : items).map(cardApi).join('');
   }).catch(() => {
+    $('destacados').innerHTML = '';
     $('destacados-err').classList.remove('hidden');
   });
 })();

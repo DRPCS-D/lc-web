@@ -11,7 +11,7 @@
   };
 
   if (!cod) return noEncontrado('Producto no encontrado');
-  root.innerHTML = '<p class="text-muted py-16 text-center">Cargando…</p>';
+  root.innerHTML = skeletonFicha();
   productoPorCodigo(cod).then(mostrar).catch(() => noEncontrado('No se pudo cargar el producto'));
 
   function mostrar(p) {
@@ -107,12 +107,14 @@
     });
     pintar();
 
+    $('relacionados').innerHTML = skeletons(4); $('relacionados-wrap').classList.remove('hidden');
+    const ocultarRel = () => $('relacionados-wrap').classList.add('hidden');
     pagina({ size: 5, marca: p.marca, cats: [p.categoria] }).then(r => {
       const rel = porColor(r.items.filter(x => x.id !== p.id)).slice(0, 4);
-      if (!rel.length) return;
+      if (!rel.length) return ocultarRel();
       $('relacionados').innerHTML = rel.map(cardApi).join('');
       $('ver-mas').href = 'catalogo.html?marca=' + encodeURIComponent(p.marca);
       $('relacionados-wrap').classList.remove('hidden');
-    }).catch(() => {});
+    }).catch(ocultarRel);
   }
 })();

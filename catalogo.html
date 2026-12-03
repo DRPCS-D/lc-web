@@ -24,13 +24,8 @@
       <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mt-2">
         <div>
           <h1 class="text-3xl md:text-4xl font-black tracking-tight">Catálogo <span class="text-brand">mayorista</span></h1>
-          <p id="count" class="text-sm text-muted mt-1"></p>
         </div>
         <div class="flex flex-col sm:flex-row gap-2">
-          <label class="flex items-center bg-white border-2 border-brand rounded-full pl-4 pr-2 py-1.5 gap-2">
-            <span class="material-symbols-outlined text-muted text-[18px]">search</span>
-            <input id="q" type="search" placeholder="Nombre, marca o ref." class="bg-transparent text-sm focus:outline-none w-full sm:w-60">
-          </label>
           <button id="open-filtros" type="button" class="lg:hidden bg-brand text-white font-bold text-sm rounded-full px-5 py-2.5 flex items-center justify-center gap-2"><span class="material-symbols-outlined text-[18px]">tune</span>Filtrar</button>
         </div>
       </div>
@@ -44,7 +39,7 @@
       <div class="lg:sticky lg:top-24 flex flex-col gap-6 lg:border lg:border-line lg:rounded-card lg:p-5">
         <fieldset><legend class="font-extrabold text-sm uppercase tracking-wide text-brand mb-2">Categoría</legend><div id="f-cat" class="flex flex-col gap-2 text-sm"></div></fieldset>
         <fieldset><legend class="font-extrabold text-sm uppercase tracking-wide text-brand mb-2">Marca</legend><select id="f-marca" class="w-full bg-white border border-line focus:border-brand rounded-xl px-3 py-2 text-sm focus:outline-none"></select></fieldset>
-        <fieldset><legend class="font-extrabold text-sm uppercase tracking-wide text-brand mb-2">Género / edad</legend><select id="f-grupo" class="w-full bg-white border border-line focus:border-brand rounded-xl px-3 py-2 text-sm focus:outline-none"></select></fieldset>
+        <fieldset><legend class="font-extrabold text-sm uppercase tracking-wide text-brand mb-2">Género / edad</legend><div id="f-grupo" class="flex flex-col gap-2 text-sm"></div></fieldset>
         <button id="limpiar" type="button" class="border border-line hover:border-brand text-sm font-bold py-2.5 rounded-full transition-colors">Limpiar filtros</button>
         <div class="flex items-center gap-2 text-xs text-muted"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>Stock actualizado cada hora</div>
       </div>
@@ -52,6 +47,7 @@
 
     <section>
       <div id="chips" class="flex flex-wrap gap-2 mb-4 min-h-[8px]"></div>
+      <p id="estado" class="text-sm text-muted mb-4 empty:hidden" role="status"></p>
       <div id="grid" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4"></div>
       <div id="vacio" class="hidden text-center py-16 border-2 border-dashed border-line rounded-card">
         <span class="material-symbols-outlined text-brand text-[48px]">search_off</span>

@@ -11,6 +11,7 @@ http.createServer((req, res) => {
     req.query = Object.fromEntries(u.searchParams); return handler(req, res);
   }
   let p = path.join(__dirname, decodeURIComponent(u.pathname === '/' ? '/index.html' : u.pathname));
+  if (!path.extname(p) && fs.existsSync(p + '.html')) p += '.html';
   if (!p.startsWith(__dirname) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.statusCode = 404; return res.end('404'); }
   res.setHeader('Content-Type', tipos[path.extname(p)] || 'application/octet-stream'); fs.createReadStream(p).pipe(res);
 }).listen(5501, () => console.log('http://localhost:5501'));
