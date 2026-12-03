@@ -96,7 +96,7 @@
   $('recargar').addEventListener('click', () => abrirPanel());
 
   // ---- Panel: secciones ----
-  const SECCIONES = [['resumen', 'Resumen'], ['subgrupos', 'Subgrupos'], ['tipos', 'Tipos y categorías'], ['reglas', 'Reglas'], ['portada', 'Portada'], ['historial', 'Historial']];
+  const SECCIONES = [['resumen', 'Resumen'], ['subgrupos', 'Subgrupos'], ['tipos', 'Tipos y categorías'], ['reglas', 'Reglas'], ['portada', 'Portada'], ['contacto', 'Contacto'], ['historial', 'Historial']];
   let D = null;
   const actual = () => { const h = location.hash.slice(1); return SECCIONES.some(s => s[0] === h) ? h : 'resumen'; };
   function pintarNav() {
@@ -140,7 +140,7 @@
 
   function dibujar() {
     pintarNav();
-    const vistas = { resumen: vResumen, subgrupos: vSubgrupos, tipos: vTipos, reglas: vReglas, portada: vPortada, historial: vHistorial };
+    const vistas = { resumen: vResumen, subgrupos: vSubgrupos, tipos: vTipos, reglas: vReglas, portada: vPortada, contacto: vContacto, historial: vHistorial };
     $('contenido').innerHTML = vistas[actual()](D);
     if (actual() === 'resumen') $('auditar').addEventListener('click', () => auditar(D));
     if (actual() === 'subgrupos') filtrarSubgrupos();
@@ -230,6 +230,13 @@
     const a = el.dataset.accion;
     try {
       if (a === 'sin-foto') { await guardarConfig('ocultar_sin_foto', el.checked); }
+      else if (a === 'wa') {
+        const n = el.value.replace(/\D/g, ''); if (!/^\d{8,15}$/.test(n)) throw new Error('Escribí el número completo con código de país, solo dígitos (ej.: 595983715488).');
+        await guardarConfig('whatsapp', { numero: n }); el.value = n;
+      } else if (a === 'tel') {
+        const t = el.value.trim(); if (t.length < 6) throw new Error('Escribí el teléfono.');
+        await guardarConfig('telefono', { texto: t });
+      }
       else if (a === 'nuevos') {
         const v = parseInt(el.value, 10); if (!(v >= 1 && v <= 100)) throw new Error('Escribí un número entre 1 y 100.');
         const cur = Object.assign({}, mapas(D).cfg.nuevos); cur[el.dataset.campo] = v; await guardarConfig('nuevos', cur);
@@ -249,8 +256,17 @@
   }
 
   // Un solo manejador para todo el contenido del panel
-  document.addEventListener('change', e => {
+  document.addEventListener('change', async e => {
     const el = e.target; if (!D || !el.closest('#contenido')) return;
+    if (el.dataset.subir === 'cambiar') {
+      const f = el.files[0]; if (!f) return; const id = Number(el.dataset.id);
+      try {
+        const url = await subirImagen(f); const viejo = D.banners.find(x => x.id === id);
+        await escribir('banners', 'update', { imagen: url }, { id }); if (viejo) await delArchivo(viejo.imagen);
+        toast('Imagen cambiada.'); D = await cargarDatos(); dibujar();
+      } catch (err) { toast(msg(err), true); el.value = ''; }
+      return;
+    }
     if (el.dataset.tabla) cambioCelda(el);
     else if (el.dataset.accion === 'tipo-sub') cambioTipoSub(el);
     else if (el.dataset.accion) cambioRegla(el);
@@ -283,9 +299,17 @@
       } else if (acc === 'borrar-marca') {
         if (!confirm(`¿Quitar «${b.dataset.marca}» de la cinta? Se puede restaurar desde el Historial.`)) return;
         await escribir('marcas_cinta', 'delete', null, { marca: b.dataset.marca }); toast('Marca quitada.'); D = await cargarDatos(); dibujar();
+      } else if (acc === 'alta-banner') {
+        const f = $('nb-archivo').files[0]; if (!f) throw new Error('Elegí una imagen.');
+        const href = $('nb-href').value.trim() || 'catalogo.html', alt = $('nb-alt').value.trim();
+        if (!alt) throw new Error('Escribí un texto alternativo (describe la imagen).');
+        const url = await subirImagen(f);
+        await escribir('banners', 'insert', { imagen: url, alt, href, orden: Math.max(0, ...D.banners.map(x => x.orden)) + 1, activo: true });
+        toast('Banner subido y activo.'); D = await cargarDatos(); dibujar();
       } else if (acc === 'borrar-banner') {
-        if (!confirm('¿Eliminar este banner? Se puede restaurar desde el Historial.')) return;
-        await escribir('banners', 'delete', null, { id: Number(b.dataset.id) }); toast('Banner eliminado.'); D = await cargarDatos(); dibujar();
+        if (!confirm('¿Eliminar este banner? La imagen subida se borra también; el historial conserva los datos pero no la imagen.')) return;
+        const viejo = D.banners.find(x => x.id === Number(b.dataset.id));
+        await escribir('banners', 'delete', null, { id: Number(b.dataset.id) }); if (viejo) await delArchivo(viejo.imagen); toast('Banner eliminado.'); D = await cargarDatos(); dibujar();
       } else if (acc === 'restaurar') {
         await restaurar(Number(b.dataset.id));
       }
@@ -381,13 +405,41 @@
         <label class="field"><span>Últimos productos a revisar</span><input class="input sm num" type="number" min="1" max="100" data-accion="nuevos" data-campo="pool" value="${nu.pool != null ? nu.pool : ''}"></label></div></div>`, 'Toma los productos de id más alto y reparte con un tope por marca.')}</div>`;
   }
 
+  function vContacto(d) {
+    const { cfg } = mapas(d);
+    const wa = (cfg.whatsapp && cfg.whatsapp.numero) || '', tel = (cfg.telefono && cfg.telefono.texto) || '';
+    return `<div class="stack">${cabecera('', 'Contacto', 'Números que muestra la web. Los cambios se guardan al instante y se ven en unos minutos.')}
+      <div class="card card-p"><div class="grid g2">
+        <label class="field"><span>WhatsApp (con código de país, solo dígitos)</span><input class="input sm" data-accion="wa" inputmode="numeric" value="${esc(wa)}" placeholder="595983715488"><small class="muted">Se usa en los botones de WhatsApp, el pie, el carrito y el PDF. Se muestra como ${esc(wa ? fmtWa(wa) : '—')}.</small></label>
+        <label class="field"><span>Teléfono fijo (como se muestra)</span><input class="input sm" data-accion="tel" value="${esc(tel)}" placeholder="+595 61 504 285"></label></div></div>
+      <p class="muted" style="font-size:12px">Los textos de los mensajes de WhatsApp siguen definidos en la web.</p></div>`;
+  }
+
+  const MAX_IMG = 3 * 1024 * 1024;
+  const urlImg = u => (/^https?:|^\//.test(u) ? u : '/' + u);
+  const delArchivo = async url => { const m = /\/object\/public\/banners\/(.+)$/.exec(url || ''); if (m) await sb.storage.from('banners').remove([decodeURIComponent(m[1])]); };
+  // Valida (tipo, peso, proporción) y sube al bucket público; devuelve la URL.
+  async function subirImagen(file) {
+    if (!/^image\/(webp|png|jpeg)$/.test(file.type)) throw new Error('Usá una imagen WebP, PNG o JPG.');
+    if (file.size > MAX_IMG) throw new Error('La imagen pesa más de 3 MB. Comprimila (WebP) y probá de nuevo.');
+    const dim = await new Promise((ok, no) => { const i = new Image(), u = URL.createObjectURL(file); i.onload = () => { URL.revokeObjectURL(u); ok([i.naturalWidth, i.naturalHeight]); }; i.onerror = () => no(new Error('No se pudo leer la imagen.')); i.src = u; });
+    if (dim[0] < 1200) throw new Error(`La imagen es muy chica (${dim[0]} px de ancho). Usá al menos 1200 px; ideal 1920×750.`);
+    const ratio = dim[0] / dim[1]; if (ratio < 1.8 || ratio > 3.3) throw new Error(`La proporción no sirve (${dim[0]}×${dim[1]}). Tiene que ser apaisada, ideal 1920×750.`);
+    const ext = file.type === 'image/png' ? 'png' : file.type === 'image/jpeg' ? 'jpg' : 'webp';
+    const ruta = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
+    const r = await sb.storage.from('banners').upload(ruta, file, { contentType: file.type, cacheControl: '31536000', upsert: false });
+    if (r.error) throw r.error;
+    return sb.storage.from('banners').getPublicUrl(ruta).data.publicUrl;
+  }
+
   function vPortada(d) {
-    const banners = tabla(['Texto alternativo', 'Enlace', 'Orden', 'Desde', 'Hasta', 'Activo', ''],
-      [...d.banners].sort((a, b) => a.orden - b.orden).map(b => { const pk = { id: b.id }; return [entrada(ed('banners', pk, 'alt', 'text'), b.alt), entrada(ed('banners', pk, 'href', 'text') + ' data-req="1"', b.href), entrada(ed('banners', pk, 'orden', 'int'), b.orden, 'num'), `<input class="input sm" type="date" ${ed('banners', pk, 'desde', 'date')} value="${b.desde || ''}">`, `<input class="input sm" type="date" ${ed('banners', pk, 'hasta', 'date')} value="${b.hasta || ''}">`, sw(ed('banners', pk, 'activo', 'bool'), b.activo), `<button class="btn btn-ghost btn-sm" data-acc="borrar-banner" data-id="${b.id}">Eliminar</button>`]; }), 'Sin banners.');
+    const banners = tabla(['Imagen', 'Texto alternativo', 'Enlace', 'Orden', 'Desde', 'Hasta', 'Activo', ''],
+      [...d.banners].sort((a, b) => a.orden - b.orden).map(b => { const pk = { id: b.id }; return [`<div class="mini-banner"><img src="${esc(urlImg(b.imagen))}" alt="" loading="lazy"><label class="btn btn-outline btn-sm">Cambiar<input type="file" hidden accept="image/webp,image/png,image/jpeg" data-subir="cambiar" data-id="${b.id}"></label></div>`, entrada(ed('banners', pk, 'alt', 'text'), b.alt), entrada(ed('banners', pk, 'href', 'text') + ' data-req="1"', b.href), entrada(ed('banners', pk, 'orden', 'int'), b.orden, 'num'), `<input class="input sm" type="date" ${ed('banners', pk, 'desde', 'date')} value="${b.desde || ''}">`, `<input class="input sm" type="date" ${ed('banners', pk, 'hasta', 'date')} value="${b.hasta || ''}">`, sw(ed('banners', pk, 'activo', 'bool'), b.activo), `<button class="btn btn-ghost btn-sm" data-acc="borrar-banner" data-id="${b.id}">Eliminar</button>`]; }), 'Sin banners.')
+      + `<div class="card card-p" style="margin-top:14px"><p style="font-weight:600">Subir un banner nuevo</p><p class="muted" style="margin:2px 0 12px;font-size:12px">Imagen apaisada, ideal 1920×750 px, WebP/PNG/JPG, hasta 3 MB.</p><div class="grid g3"><label class="field"><span>Imagen</span><input id="nb-archivo" type="file" class="input sm" style="padding-top:4px" accept="image/webp,image/png,image/jpeg"></label><label class="field"><span>Texto alternativo</span><input id="nb-alt" class="input sm" placeholder="Ej.: Nueva colección Ramarim"></label><label class="field"><span>Enlace al hacer clic</span><input id="nb-href" class="input sm" value="catalogo.html"></label></div><p style="margin-top:12px"><button class="btn btn-primary" data-acc="alta-banner">Subir banner</button></p></div>`;
     const marcas = [...d.marcas].sort((a, b) => a.orden - b.orden);
     const mt = tabla(['Marca', 'Orden', 'Activa', ''], marcas.map(m => { const pk = { marca: m.marca }; return [`<b>${esc(m.marca)}</b>`, entrada(ed('marcas_cinta', pk, 'orden', 'int'), m.orden, 'num'), sw(ed('marcas_cinta', pk, 'activo', 'bool'), m.activo), `<button class="btn btn-ghost btn-sm" data-acc="borrar-marca" data-marca="${esc(m.marca)}">Quitar</button>`]; }));
     return `<div class="stack">${cabecera('', 'Portada', 'Banners y marcas de la página de inicio. Los cambios se guardan al instante.')}
-      ${seccion('Banners', banners, 'Fuera de las fechas «desde» y «hasta» el banner no se muestra. La subida de imágenes llega en la próxima fase.')}
+      ${seccion('Banners', banners, 'Fuera de las fechas «desde» y «hasta» el banner no se muestra. Para el cambio de la web alcanza con subir uno nuevo y desactivar el viejo.')}
       ${seccion(`Marcas de la cinta (${marcas.filter(m => m.activo).length} activas)`, mt)}
       <div class="barra"><input id="nm-nombre" class="input" placeholder="Nueva marca (como figura en el sistema)" style="max-width:320px"><button class="btn btn-primary" data-acc="alta-marca">Agregar marca</button></div></div>`;
   }

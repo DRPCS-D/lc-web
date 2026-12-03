@@ -138,7 +138,7 @@
     const n = doc.getNumberOfPages();
     for (let p = 1; p <= n; p++) {
       doc.setPage(p); doc.setFontSize(8); doc.setTextColor(102, 102, 102);
-      doc.text(`La Costa SRL · ${LC.ciudad} · WhatsApp +595 983 715 488 · ${LC.email}`, M, 290);
+      doc.text(`La Costa SRL · ${LC.ciudad} · WhatsApp ${fmtWa(LC.wa)} · ${LC.email}`, M, 290);
       doc.text(`Página ${p} de ${n}`, W - M, 290, { align: 'right' });
     }
     return doc;

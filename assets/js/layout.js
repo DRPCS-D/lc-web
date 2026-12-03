@@ -20,7 +20,7 @@
     h.outerHTML = `<div class="bg-ink text-white text-[13px]">
         <div class="max-w-7xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
           <span class="flex items-center gap-2"><span class="material-symbols-outlined text-accent text-[16px]">local_shipping</span>Entregas ágiles para clientes mayoristas</span>
-          <span class="hidden sm:flex items-center gap-4"><a class="hover:text-accent" href="${waUrl()}" target="_blank" rel="noopener">WhatsApp: +595 983 715 488</a><span class="text-white/40">|</span><span>${LC.ciudad}</span></span>
+          <span class="hidden sm:flex items-center gap-4"><a class="hover:text-accent" href="${waUrl()}" target="_blank" rel="noopener" data-wa-texto="WhatsApp:">WhatsApp: ${fmtWa(LC.wa)}</a><span class="text-white/40">|</span><span>${LC.ciudad}</span></span>
         </div>
       </div>
       <header class="sticky top-0 z-50 bg-brand shadow-md">
@@ -91,8 +91,8 @@
         <div class="col-span-2 md:col-span-1"><h5 class="text-white font-extrabold mb-4">Contacto</h5>
           <ul class="space-y-2 text-sm">
             <li class="flex gap-2"><span class="material-symbols-outlined text-[18px] text-accent">location_on</span>${LC.ciudad}</li>
-            <li class="flex gap-2"><span class="material-symbols-outlined text-[18px] text-accent">chat</span><a class="hover:text-white" href="${waUrl()}" target="_blank" rel="noopener">+595 983 715 488</a></li>
-            <li class="flex gap-2"><span class="material-symbols-outlined text-[18px] text-accent">call</span><a class="hover:text-white" href="tel:+59561504285">${LC.telefono}</a></li>
+            <li class="flex gap-2"><span class="material-symbols-outlined text-[18px] text-accent">chat</span><a class="hover:text-white" href="${waUrl()}" target="_blank" rel="noopener" data-wa-texto="">${fmtWa(LC.wa)}</a></li>
+            <li class="flex gap-2"><span class="material-symbols-outlined text-[18px] text-accent">call</span><a class="hover:text-white" href="tel:${LC.telefono.replace(/[^\d+]/g, '')}" data-tel>${LC.telefono}</a></li>
             <li class="flex gap-2"><span class="material-symbols-outlined text-[18px] text-accent">mail</span><a class="hover:text-white" href="mailto:${LC.email}">${LC.email}</a></li></ul></div>
       </div>
       <div class="py-5 text-center text-xs text-white/50">© ${new Date().getFullYear()} La Costa S.R.L. Todos los derechos reservados. · <a class="hover:text-white underline" href="terminos">Términos y privacidad</a></div>

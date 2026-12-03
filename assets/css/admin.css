@@ -189,3 +189,6 @@ select.input { padding-right: 24px; }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60; padding: 10px 16px; border-radius: 8px; font-size: 13px; font-weight: 500; box-shadow: 0 8px 24px rgb(0 0 0 / .2); max-width: calc(100vw - 32px); }
 .toast.ok { background: var(--foreground); color: var(--background); }
 .toast.error { background: var(--destructive); color: #fff; }
+.mini-banner { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.mini-banner img { width: 140px; aspect-ratio: 1920 / 750; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); background: var(--secondary); }
+input[type=file].input { height: auto; min-height: 32px; }

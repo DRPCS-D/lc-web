@@ -26,6 +26,7 @@ module.exports = async function handler(req, res) {
       nuevos: cfg.nuevos || null,
       banners: banners.filter(b => b.activo && (!b.desde || b.desde <= hoy) && (!b.hasta || b.hasta >= hoy)).sort((a, b) => a.orden - b.orden)
         .map(b => ({ imagen: b.imagen, alt: b.alt, href: b.href })),
+      contacto: { whatsapp: cfg.whatsapp && cfg.whatsapp.numero || null, telefono: cfg.telefono && cfg.telefono.texto || null },
       marcas: marcas.filter(m => m.activo).sort((a, b) => a.orden - b.orden).map(m => m.marca),
     };
     res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=300');

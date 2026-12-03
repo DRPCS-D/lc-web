@@ -57,6 +57,18 @@ function aplicarConfig(c) {
   if (c.nuevos) CONFIG.nuevos = { ...CONFIG.nuevos, ...c.nuevos };
   if (Array.isArray(c.banners) && c.banners.length) CONFIG.banners = c.banners;
   if (Array.isArray(c.marcas) && c.marcas.length) CONFIG.marcas = c.marcas;
+  if (c.contacto) {
+    if (/^\d{8,15}$/.test(c.contacto.whatsapp || '')) LC.wa = c.contacto.whatsapp;
+    if (c.contacto.telefono) LC.telefono = c.contacto.telefono;
+  }
+}
+// Número de WhatsApp con formato legible (+595 983 715 488).
+const fmtWa = n => { const d = String(n).replace(/\D/g, ''); return d.startsWith('595') && d.length === 12 ? `+595 ${d.slice(3, 6)} ${d.slice(6, 9)} ${d.slice(9)}` : '+' + d; };
+// Si el contacto cambió en el panel, se corrigen los enlaces y textos que la página ya dibujó con el valor de respaldo.
+function pintarContacto() {
+  document.querySelectorAll('a[href*="wa.me/"]').forEach(a => { a.href = a.href.replace(/wa\.me\/\d+/, 'wa.me/' + LC.wa); });
+  document.querySelectorAll('[data-wa-texto]').forEach(e => { e.textContent = (e.dataset.waTexto ? e.dataset.waTexto + ' ' : '') + fmtWa(LC.wa); });
+  document.querySelectorAll('[data-tel]').forEach(e => { e.textContent = LC.telefono; e.href = 'tel:' + LC.telefono.replace(/[^\d+]/g, ''); });
 }
 // Las páginas esperan a `configLista` antes de dibujar filtros o pedir productos. Si tarda más de 3 s o falla, se sigue con el respaldo.
 const configLista = (async () => {
@@ -65,6 +77,7 @@ const configLista = (async () => {
     const r = await fetch('/api/config', { signal: ctl.signal }); clearTimeout(t);
     if (r.ok) aplicarConfig(await r.json());
   } catch {}
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pintarContacto); else pintarContacto();
 })();
 
 const GRUPO_LABEL = { FEMENINO: 'Femenino', MASCULINO: 'Masculino', UNISEX: 'Unisex', 'INFANTIL FEMENINO': 'Infantil femenino', 'INFANTIL MASCULINO': 'Infantil masculino', 'INFANTIL UNISEX': 'Infantil unisex', 'JUNIOR FEMENINO': 'Junior femenino', 'JUNIOR MASCULINO': 'Junior masculino', 'JUNIOR UNISEX': 'Junior unisex' };
