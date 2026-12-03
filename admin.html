@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#9f1814">
+<title>Panel — La Costa SRL</title>
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/admin.css">
+<script>try { if (localStorage.getItem('lc-admin-tema') === 'oscuro') document.documentElement.classList.add('dark'); } catch (e) {}</script>
+</head>
+<body>
+
+<!-- Entrar / segundo factor -->
+<div id="v-acceso" class="login hidden">
+  <button id="tema-login" type="button" class="btn btn-ghost btn-icon theme-fab tema" aria-label="Cambiar tema"></button>
+  <div class="login-box">
+    <header>
+      <span class="logo" role="img" aria-label="La Costa SRL"></span>
+      <p>Panel de administración</p>
+    </header>
+
+    <p id="aviso-login" class="aviso hidden" role="status"></p>
+
+    <section id="v-login" class="card hidden">
+      <h1>Ingresar</h1>
+      <p class="sub">Acceso solo para administradores.</p>
+      <form id="f-login" class="form">
+        <label class="field"><span>Correo</span><input id="email" class="input" type="email" autocomplete="username" required></label>
+        <label class="field"><span>Clave</span><input id="clave" class="input" type="password" autocomplete="current-password" placeholder="••••••••" required></label>
+        <button class="btn btn-primary btn-block">Entrar</button>
+      </form>
+    </section>
+
+    <section id="v-mfa-alta" class="card hidden">
+      <h1>Activá el segundo paso</h1>
+      <p class="sub">Escaneá el código con una app de autenticación (Google Authenticator, Authy, Microsoft Authenticator…) y escribí el número de 6 dígitos que te muestra.</p>
+      <div id="qr"></div>
+      <p class="clave-manual">¿No podés escanear? Clave manual:<code id="secreto"></code></p>
+      <form id="f-mfa-alta" class="form" style="margin-top:18px">
+        <input id="codigo-alta" class="input code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" required>
+        <button class="btn btn-primary btn-block">Activar</button>
+      </form>
+    </section>
+
+    <section id="v-mfa" class="card hidden">
+      <h1>Código de verificación</h1>
+      <p class="sub">Escribí el número de 6 dígitos de tu app de autenticación.</p>
+      <form id="f-mfa" class="form">
+        <input id="codigo" class="input code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" required>
+        <button class="btn btn-primary btn-block">Verificar</button>
+      </form>
+    </section>
+
+    <p class="login-pie"><a id="volver-login" href="#" class="muted hidden">Usar otra cuenta</a></p>
+  </div>
+</div>
+
+<!-- Panel -->
+<div id="v-app" class="hidden">
+  <header class="top">
+    <div class="top-row">
+      <div class="marca"><span class="logo" role="img" aria-label="La Costa SRL"></span><span>Panel</span></div>
+      <nav class="nav" id="nav" aria-label="Secciones"></nav>
+      <div class="acciones">
+        <div class="yo"><b id="sesion-email"></b><small>Administrador</small></div>
+        <button id="recargar" type="button" class="btn btn-ghost btn-icon" title="Actualizar datos" aria-label="Actualizar datos"></button>
+        <button id="tema-app" type="button" class="btn btn-ghost btn-icon tema" aria-label="Cambiar tema"></button>
+        <button id="salir" type="button" class="btn btn-ghost btn-icon" title="Cerrar sesión" aria-label="Cerrar sesión"></button>
+      </div>
+    </div>
+    <nav class="nav-m" id="nav-m" aria-label="Secciones"></nav>
+  </header>
+  <main>
+    <p id="aviso" class="aviso hidden" role="status"></p>
+    <div id="contenido"></div>
+  </main>
+</div>
+
+<script src="assets/vendor/supabase.js"></script>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/admin.js"></script>
+</body>
+</html>

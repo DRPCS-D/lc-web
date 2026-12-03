@@ -116,4 +116,6 @@ Cada fase se puede subir sola y no rompe la anterior.
 - **Fase 2 hecha:** `api/config.js` lee las tablas y la web (`api.js`, `catalogo.js`, `home.js`) usa esa configuración: categorías por subgrupo, subgrupos ocultos, tipos, stock mínimo, ocultar sin foto, parámetros de "Nuevos ingresos", banners y marcas de la cinta. Si la configuración no responde en 3 s o falla, la web usa los valores del código (probado). Un subgrupo que no esté en la tabla se clasifica con las expresiones regulares de respaldo.
   Aún no se leen de la base: el número de WhatsApp (`config.whatsapp`) y los mensajes.
 - **Caché:** `/api/config` se guarda 60 s en Vercel y el navegador puede servir hasta ~5 min la versión anterior mientras actualiza; un cambio del panel puede tardar unos minutos en verse.
-- **Siguiente:** fase 3 (`/admin` con login y pantalla Resumen).
+- **Fase 3 hecha:** `/admin` (noindex y `Disallow` en robots.txt) con ingreso por correo y clave, segundo paso obligatorio (TOTP, se activa en el primer ingreso) y pantalla Resumen de solo lectura: reglas, categorías, tipos, subgrupos, portada, auditoría del catálogo y últimos cambios. La base exige el segundo paso (`es_admin()` pide `aal2` y estar en `admins`).
+  Falta crear el usuario `diagorr@gmail.com` en Supabase (Authentication > Users > Add user) y desactivar los registros públicos.
+- **Siguiente:** fase 4 (edición con historial).
