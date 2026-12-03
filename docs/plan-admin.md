@@ -118,4 +118,5 @@ Cada fase se puede subir sola y no rompe la anterior.
 - **Caché:** `/api/config` se guarda 60 s en Vercel y el navegador puede servir hasta ~5 min la versión anterior mientras actualiza; un cambio del panel puede tardar unos minutos en verse.
 - **Fase 3 hecha:** `/admin` (noindex y `Disallow` en robots.txt) con ingreso por correo y clave, segundo paso obligatorio (TOTP, se activa en el primer ingreso) y pantalla Resumen de solo lectura: reglas, categorías, tipos, subgrupos, portada, auditoría del catálogo y últimos cambios. La base exige el segundo paso (`es_admin()` pide `aal2` y estar en `admins`).
   Falta crear el usuario `diagorr@gmail.com` en Supabase (Authentication > Users > Add user) y desactivar los registros públicos.
-- **Siguiente:** fase 4 (edición con historial).
+- **Fase 4 hecha:** el panel edita todo con guardado al instante: subgrupos (categoría, oculto, tipos, nota, alta de los «sin asignar»), tipos y categorías (nombre, orden, activo/en filtro, crear y eliminar tipos), reglas (stock mínimo por categoría, sin foto, nuevos ingresos), marcas de la cinta y datos de los banners. Pestaña Historial con «Restaurar» (avisa si el valor ya cambió después). Pendiente: vista previa del efecto de un cambio.
+- **Siguiente:** fase 5 (subida de imágenes de banners) y leer de la base el WhatsApp y los mensajes.
