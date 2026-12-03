@@ -95,7 +95,7 @@
             <li class="flex gap-2"><span class="material-symbols-outlined text-[18px] text-accent">call</span><a class="hover:text-white" href="tel:+59561504285">${LC.telefono}</a></li>
             <li class="flex gap-2"><span class="material-symbols-outlined text-[18px] text-accent">mail</span><a class="hover:text-white" href="mailto:${LC.email}">${LC.email}</a></li></ul></div>
       </div>
-      <div class="py-5 text-center text-xs text-white/50">© ${new Date().getFullYear()} La Costa S.R.L. Todos los derechos reservados.</div>
+      <div class="py-5 text-center text-xs text-white/50">© ${new Date().getFullYear()} La Costa S.R.L. Todos los derechos reservados. · <a class="hover:text-white underline" href="terminos">Términos y privacidad</a></div>
     </footer>`;
   }
 

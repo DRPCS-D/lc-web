@@ -12,13 +12,9 @@
 <meta property="og:title" content="La empresa — La Costa SRL">
 <meta property="og:description" content="Importación, distribución y comercialización mayorista. Más de 27 años de trayectoria en Paraguay.">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@300;400;500;700&display=swap" rel="stylesheet">
-<script src="https://cdn.tailwindcss.com"></script>
-<script src="assets/js/tailwind-config.js"></script>
+<link rel="preload" href="assets/fonts/ubuntu-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/lacosta.css">
+<link rel="stylesheet" href="assets/css/tailwind.css">
 </head>
 <body class="bg-white text-ink antialiased">
 <div id="site-header" data-active="empresa"></div>
@@ -118,6 +114,15 @@
   <section class="max-w-7xl mx-auto px-4 py-16">
     <div class="text-center max-w-2xl mx-auto mb-10">
       <h2 class="text-3xl md:text-4xl font-black tracking-tight">Cultura e identidad</h2>
+    </div>
+    <div class="bg-brand text-white rounded-md px-6 py-8 md:px-12 md:py-12 mb-5" role="img" aria-label="Credibilidad y dinamismo">
+      <div class="grid grid-cols-2 items-center gap-4 md:gap-10">
+        <div class="font-titulo text-[28px] min-[420px]:text-4xl md:text-6xl leading-none flex flex-col items-start gap-5 md:gap-8">
+          <p class="flex flex-col items-start gap-1 md:gap-1.5"><span class="bg-ink text-white px-2.5 md:px-4 py-1 md:py-2">Credi</span><span class="bg-ink text-white px-2.5 md:px-4 py-1 md:py-2">bilidad</span></p>
+          <p class="flex flex-col items-start gap-1 md:gap-1.5"><span class="bg-accent text-ink px-2.5 md:px-4 py-1 md:py-2">Dina</span><span class="bg-accent text-ink px-2.5 md:px-4 py-1 md:py-2">mismo</span></p>
+        </div>
+        <img src="assets/img/corredor.webp" alt="" aria-hidden="true" width="1041" height="975" loading="lazy" class="justify-self-center w-full max-w-[220px] md:max-w-sm h-auto">
+      </div>
     </div>
     <div class="grid md:grid-cols-2 gap-5">
       <article class="border border-line rounded-md p-8 md:p-10 text-center">

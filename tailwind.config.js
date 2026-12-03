@@ -1,4 +1,6 @@
-tailwind.config = {
+/** Configuración de Tailwind (compilado a assets/css/tailwind.css con `npm run build:css`). */
+module.exports = {
+  content: ['./*.html', './assets/js/**/*.js'],
   theme: {
     extend: {
       colors: {

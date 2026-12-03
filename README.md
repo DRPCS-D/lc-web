@@ -20,3 +20,13 @@ Probar en local: `node dev-server.js` y abrir http://localhost:5501 (sirve los e
 
 ## Publicar en Vercel
 Proyecto estático, sin build: importar el repo en Vercel con *Framework Preset: Other*, sin comando de build y con la raíz como directorio de salida. `vercel.json` ya trae los encabezados.
+
+## Estilos (Tailwind)
+
+El CSS de Tailwind está compilado en `assets/css/tailwind.css` (se sube al repositorio; Vercel no compila nada).
+Si agregás o cambiás clases de Tailwind en los HTML o en `assets/js`, o editás `tailwind.config.js`, ejecutá:
+
+```
+npm install      # solo la primera vez
+npm run build:css
+```
