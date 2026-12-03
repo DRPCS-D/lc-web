@@ -5,7 +5,7 @@
     ['femenino', 'Femenino', 'catalogo.html?grupo=FEMENINO'],
     ['masculino', 'Masculino', 'catalogo.html?grupo=MASCULINO'],
     ['infantil', 'Infantil', 'catalogo.html?grupo=INFANTIL'],
-    ['deportes', 'Deportes', 'catalogo.html?cat=deporte'],
+    ['deportes', 'Deportes', 'catalogo.html?tipo=deportes'],
   ];
   // La opción activa sale de la URL: en el catálogo, la que coincide con el filtro de grupo o categoría.
   const qs = new URLSearchParams(location.search);
@@ -79,8 +79,8 @@
           <ul class="space-y-2 text-sm">
             <li><a class="hover:text-white" href="catalogo.html?cat=calzado">Calzados</a></li>
             <li><a class="hover:text-white" href="catalogo.html?cat=ropa">Ropa</a></li>
-            <li><a class="hover:text-white" href="catalogo.html?cat=bolso">Bolsos y billeteras</a></li>
-            <li><a class="hover:text-white" href="catalogo.html?cat=deporte">Deportes</a></li>
+            <li><a class="hover:text-white" href="catalogo.html?cat=accesorio">Accesorios</a></li>
+            <li><a class="hover:text-white" href="catalogo.html?tipo=deportes">Deportes</a></li>
             <li><a class="hover:text-white" href="index.html#marcas">Marcas</a></li>
             <li><a class="hover:text-white" href="carrito.html">Mi carrito</a></li></ul></div>
         <div><h5 class="text-white font-extrabold mb-4">La empresa</h5>

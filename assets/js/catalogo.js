@@ -4,7 +4,8 @@
   const params = new URLSearchParams(location.search);
   const S = {
     q: params.get('q') || '',
-    cat: params.get('cat') ? params.get('cat').split(',').filter(c => CATEGORIAS[c]) : [],
+    cat: params.get('cat') ? [...new Set(params.get('cat').split(',').map(c => c === 'bolso' ? 'accesorio' : c).filter(c => CATEGORIAS[c] && !CAT_OCULTAS.includes(c)))] : [],
+    tipos: [...new Set(((params.get('tipo') || '') + (/(^|,)deporte(,|$)/.test(params.get('cat') || '') ? ',deportes' : '')).split(',').filter(t => TIPOS[t]))],
     marca: params.get('marca') || '',
     grupos: gruposDe(params.get('grupo')),
     orden: ['nuevos', 'precio_asc', 'precio_desc'].includes(params.get('orden')) ? params.get('orden') : 'vendidos',
@@ -18,6 +19,7 @@
     const p = new URLSearchParams();
     if (S.q) p.set('q', S.q);
     if (S.cat.length) p.set('cat', S.cat.join(','));
+    if (S.tipos.length) p.set('tipo', S.tipos.join(','));
     if (S.marca) p.set('marca', S.marca);
     if (S.grupos.length) p.set('grupo', S.grupos.join(','));
     if (S.orden !== 'vendidos') p.set('orden', S.orden);
@@ -26,7 +28,8 @@
   }
 
   function renderFiltros() {
-    $('f-cat').innerHTML = Object.entries(CATEGORIAS).filter(([k]) => k !== 'otros').map(([k, l]) => check(k, l, S.cat.includes(k))).join('');
+    $('f-cat').innerHTML = Object.entries(CATEGORIAS).filter(([k]) => !CAT_OCULTAS.includes(k)).map(([k, l]) => check(k, l, S.cat.includes(k))).join('');
+    $('f-tipo').innerHTML = Object.entries(TIPOS).map(([k, t]) => check(k, t.label, S.tipos.includes(k))).join('');
     $('f-marca').innerHTML = opt('', 'Todas las marcas', !S.marca) + marcas.map(m => opt(m, m, S.marca === m)).join('');
     $('f-grupo').innerHTML = Object.entries(GRUPO_LABEL).map(([k, l]) => check(k, l, S.grupos.includes(k))).join('');
   }
@@ -34,6 +37,7 @@
   function chips() {
     const c = [];
     S.cat.forEach(k => c.push(['cat', k, CATEGORIAS[k]]));
+    S.tipos.forEach(k => c.push(['tipo', k, TIPOS[k].label]));
     if (S.marca) c.push(['marca', S.marca, S.marca]);
     S.grupos.forEach(g => c.push(['grupo', g, GRUPO_LABEL[g] || g]));
     if (S.q) c.push(['q', S.q, '“' + S.q + '”']);
@@ -49,7 +53,7 @@
   async function cargar(mas) {
     const n = ++pedido;
     chips(); url();
-    if (!mas) { cur = crearCursor({ search: S.q, marca: S.marca, grupos: S.grupos, cats: S.cat, orden: S.orden }); mostradas = 0; $('estado').textContent = ''; $('pag').innerHTML = ''; $('vacio').classList.add('hidden'); $('grid').classList.remove('hidden'); $('grid').innerHTML = skeletons(12); }
+    if (!mas) { cur = crearCursor({ search: S.q, marca: S.marca, grupos: S.grupos, cats: S.cat, tipos: S.tipos, orden: S.orden }); mostradas = 0; $('estado').textContent = ''; $('pag').innerHTML = ''; $('vacio').classList.add('hidden'); $('grid').classList.remove('hidden'); $('grid').innerHTML = skeletons(12); }
     else { const b = $('mas'); if (b) b.remove(); $('grid').insertAdjacentHTML('beforeend', skeletons(8)); }
     try {
       const tarjetas = await cur.siguiente(MIN);
@@ -69,7 +73,7 @@
   }
 
   const reset = () => { cargar(false); };
-  const limpiar = () => { S.q = ''; S.cat = []; S.marca = ''; S.grupos = []; renderFiltros(); reset(); };
+  const limpiar = () => { S.q = ''; S.cat = []; S.tipos = []; S.marca = ''; S.grupos = []; renderFiltros(); reset(); };
 
   $('f-cat').addEventListener('change', e => {
     const v = e.target.value, i = S.cat.indexOf(v);
@@ -77,6 +81,10 @@
   });
   $('orden').value = S.orden;
   $('orden').addEventListener('change', e => { S.orden = e.target.value; reset(); });
+  $('f-tipo').addEventListener('change', e => {
+    const v = e.target.value, i = S.tipos.indexOf(v);
+    i < 0 ? S.tipos.push(v) : S.tipos.splice(i, 1); reset();
+  });
   $('f-marca').addEventListener('change', e => { S.marca = e.target.value; reset(); });
   $('f-grupo').addEventListener('change', e => {
     const v = e.target.value, i = S.grupos.indexOf(v);
@@ -85,7 +93,7 @@
   $('chips').addEventListener('click', e => {
     const b = e.target.closest('[data-chip]'); if (!b) return;
     const k = b.dataset.chip, v = b.dataset.v;
-    if (k === 'cat') S.cat = S.cat.filter(x => x !== v); else if (k === 'grupo') S.grupos = S.grupos.filter(x => x !== v); else S[k] = '';
+    if (k === 'cat') S.cat = S.cat.filter(x => x !== v); else if (k === 'tipo') S.tipos = S.tipos.filter(x => x !== v); else if (k === 'grupo') S.grupos = S.grupos.filter(x => x !== v); else S[k] = '';
     renderFiltros(); reset();
   });
   $('pag').addEventListener('click', e => { if (e.target.closest('#mas')) cargar(true); });

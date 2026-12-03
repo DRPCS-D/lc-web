@@ -13,17 +13,28 @@ const LC = {
   ocultar: ['MKT', 'MKT VARIOS', 'MUESTRA', 'EQUIPO INFORMATICO'],
 };
 
-const CATEGORIAS = { calzado: 'Calzados', ropa: 'Ropa', deporte: 'Deportes y accesorios', bolso: 'Bolsos, carteras y billeteras', accesorio: 'Accesorios', otros: 'Otros' };
+const CATEGORIAS = { calzado: 'Calzados', ropa: 'Ropa', deporte: 'Deportes', accesorio: 'Accesorios', otros: 'Otros' };
+// 'deporte' (pelotas, guantes, etc.) no se lista como categoría: se llega por el tipo Deportes.
+const CAT_OCULTAS = ['deporte', 'otros'];
 // Subgrupo del sistema -> categoría del sitio (por patrón; lo no reconocido cae en "otros").
 const CAT_REGLAS = [
   ['calzado', /^(BOTA|SANDALIA|CHAMPION|ZAPATILLA|ZAPATO|CHATITA|FUTBOL (SALON|CAMPO|SUIZO)$|TENIS$|DEPORTIVO|ALPARGATA|CHINELA|PANTUFLA|MOCASIN|BORCEGO|PALMILLA|SUECO)/],
-  ['bolso', /^(BOLSO|CARTERA|BILLETERA|MOCHILA|MORRAL|RI[ÑN]ONERA|CARTUCHERA|LUNCHERA|FUNDA)/],
+  ['accesorio', /^(BOLSO|CARTERA|BILLETERA|MOCHILA|MORRAL|RI[ÑN]ONERA|CARTUCHERA|LUNCHERA|FUNDA)/],
   ['ropa', /^(CAMISETA|CAMISA|BLUSA|POLO|BUZO|CAMPERA|MOLETON|PULOVER|SUETER|CONJUNTO|SHORT|BERMUDA|PANTALON|JEANS|LEGGINS|POLLERA|ENTERIZO|PIJAMA|BOXERS|ROPA INTERIOR|BRASIER|TRAJE|MEDIA|NATACION$|VESTIDO)/],
   ['deporte', /^(PELOTA|RED |ARO |GUANTE|BOXEO|MUSCULACION|GYM|ACCESORIOS GYM|PILATE|PROTECTOR|FUTBOL ACCESORIOS|TENIS DE MESA|NATACION ACCESORIO|FISIOTERAPIA|TROFEO|MEDALLA)/],
   ['accesorio', /^(KEPIS|LENTES|CINTO|LLAVERO|PULSERA|BOTELLA|TERMO|ACCESORIO)/],
 ];
 const subNorm = s => (s || '').trim().toUpperCase();
 const catDe = sub => { const s = subNorm(sub); const r = CAT_REGLAS.find(([, re]) => re.test(s)); return r ? r[0] : 'otros'; };
+// Tipos (subcategorías) del catálogo: agrupan subgrupos del sistema bajo un nombre comercial. Para sumar uno, agregar una línea.
+// clave: { label, subgrupos: [nombres exactos del subgrupo en la base] }
+// cat: suma todos los subgrupos de esa categoría interna; subgrupos: nombres exactos extra.
+const TIPOS = {
+  deportes: { label: 'Deportes', cat: 'deporte', subgrupos: ['FUTBOL CAMPO', 'FUTBOL SALON', 'FUTBOL SUIZO', 'CHAMPION PADEL', 'SHORT CICLISTA', 'SHORT FUTBOL', 'SHORT VOLLEY'] },
+  escolar: { label: 'Escolar', subgrupos: ['CHAMPION ESCOLAR', 'ZAPATO ESCOLAR'] },
+  social: { label: 'Social', subgrupos: ['ZAPATO SOCIAL'] },
+  casual: { label: 'Casual', subgrupos: ['ZAPATO URBANO', 'CHAMPION URBANO'] },
+};
 const GRUPO_LABEL = { FEMENINO: 'Femenino', MASCULINO: 'Masculino', UNISEX: 'Unisex', 'INFANTIL FEMENINO': 'Infantil femenino', 'INFANTIL MASCULINO': 'Infantil masculino', 'INFANTIL UNISEX': 'Infantil unisex', 'JUNIOR FEMENINO': 'Junior femenino', 'JUNIOR MASCULINO': 'Junior masculino', 'JUNIOR UNISEX': 'Junior unisex' };
 
 async function rpc(fn, args = {}) {
@@ -40,10 +51,12 @@ let _filtros = null;
 async function filtrosApi() { return _filtros || (_filtros = await rpc('filters')); }
 
 // Para filtrar por categoría hay que excluir los subgrupos de las demás (la API solo permite excluir).
-async function excluirPara(cats) {
+async function excluirPara(cats, tipos = []) {
   const { subgrupos = [] } = await filtrosApi();
   const ocultos = LC.ocultar.map(subNorm);
-  return subgrupos.filter(s => ocultos.includes(subNorm(s)) || (cats.length && !cats.includes(catDe(s))));
+  const subsDe = t => TIPOS[t] ? [...TIPOS[t].subgrupos, ...(TIPOS[t].cat ? subgrupos.filter(s => catDe(s) === TIPOS[t].cat) : [])] : [];
+  const dePermitidos = tipos.length ? tipos.flatMap(subsDe).map(subNorm) : null;
+  return subgrupos.filter(s => ocultos.includes(subNorm(s)) || (cats.length && !cats.includes(catDe(s))) || (dePermitidos && !dePermitidos.includes(subNorm(s))));
 }
 
 // La API filtra un solo grupo a la vez: con varios grupos tildados se piden por separado, se mezclan y se pagina acá.
@@ -51,7 +64,7 @@ const GRUPOS_ALIAS = { INFANTIL: ['INFANTIL FEMENINO', 'INFANTIL MASCULINO', 'IN
 const gruposDe = txt => [...new Set(String(txt || '').split(',').map(x => x.trim().toUpperCase()).filter(Boolean).flatMap(g => GRUPOS_ALIAS[g] || (GRUPO_LABEL[g] ? [g] : [])))];
 // Catálogo "Ver más": se pide a la API de a un tramo por vez (paginado) y se arman tarjetas por color con foto.
 // Con varios grupos tildados se pide un tramo de cada uno y se intercalan.
-function crearCursor({ search, marca, grupos = [], cats = [], orden }) {
+function crearCursor({ search, marca, grupos = [], cats = [], tipos = [], orden }) {
   const gs = (grupos.length ? grupos : ['']).map(g => ({ g, page: 0, tp: null, total: 0, fin: false }));
   const cursor = {
     fin: false, total: 0, // total = productos que devuelve la API para el filtro (suma de los grupos)
@@ -60,7 +73,7 @@ function crearCursor({ search, marca, grupos = [], cats = [], orden }) {
       const nuevas = [];
       while (nuevas.length < minimo && !cursor.fin) {
         const activos = gs.filter(x => !x.fin), per = Math.max(2, Math.ceil(porLlamada / gs.length));
-        const rs = await Promise.all(activos.map(x => paginaApi({ page: x.page + 1, size: per, search, marca, grupo: x.g, cats, orden })));
+        const rs = await Promise.all(activos.map(x => paginaApi({ page: x.page + 1, size: per, search, marca, grupo: x.g, cats, tipos, orden })));
         const listas = rs.map((r, i) => {
           const x = activos[i]; x.page++; x.tp = r.total_pages; x.total = r.total; x.fin = x.page >= x.tp;
           return r.items.map(liviano);
@@ -82,13 +95,13 @@ async function pagina(o = {}) {
   const q = { page: 1, size: 24, cats: [], ...o };
   return paginaApi({ ...q, grupo: q.grupo || '' });
 }
-async function paginaApi({ page = 1, size = 24, search, marca, grupo, cats = [], orden } = {}) {
+async function paginaApi({ page = 1, size = 24, search, marca, grupo, cats = [], tipos = [], orden } = {}) {
   const a = { p_page: page, p_size: size };
   if (search) a.p_search = search;
   if (marca) a.p_marca = marca;
   if (grupo) a.p_grupo = grupo;
   if (orden) a.p_orden = orden;
-  const ex = await excluirPara(cats);
+  const ex = await excluirPara(cats, tipos);
   if (ex.length) a.p_excluir_subgrupos = ex;
   const r = await rpc('page', a);
   return { ...r, items: r.items.map(mapProducto) };
