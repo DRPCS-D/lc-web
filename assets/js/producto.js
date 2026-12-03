@@ -18,7 +18,7 @@
     if (!p) return noEncontrado('Producto no encontrado');
     document.title = p.nombre + ' — La Costa SRL';
     const cat = CATEGORIAS[p.categoria];
-    const conStock = p.colores.filter(c => c.stock > 0);
+    const conStock = p.colores.filter(c => colorVisible(p, c));
     const lista = conStock.length ? conStock : p.colores;
     if (!lista.length) return noEncontrado('Producto sin stock disponible');
     const filas = [['Marca', p.marca], ['Referencia', p.ref], ['Categoría', cat], ['Tipo', p.subgrupo.toLowerCase()], ['Género / edad', p.genero]];

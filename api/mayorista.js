@@ -2,7 +2,7 @@
 //   SUPABASE_URL (opcional), SUPABASE_ANON_KEY, API_MAYORISTA_PW
 // El navegador llama: GET /api/mayorista?fn=page|filters&a=<JSON con los argumentos>
 const FUNCIONES = {
-  page: { rpc: 'get_products_page_mayorista', permitidos: ['p_page', 'p_size', 'p_search', 'p_marca', 'p_grupo', 'p_sucursales', 'p_excluir_subgrupos'] },
+  page: { rpc: 'get_products_page_mayorista', permitidos: ['p_page', 'p_size', 'p_search', 'p_marca', 'p_grupo', 'p_sucursales', 'p_excluir_subgrupos', 'p_orden'] },
   filters: { rpc: 'get_products_filters_mayorista', permitidos: [] },
 };
 const URL_BASE = process.env.SUPABASE_URL || 'https://hyjshnfeioabpqqlvmmt.supabase.co';

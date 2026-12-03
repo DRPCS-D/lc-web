@@ -31,6 +31,19 @@
   $('cinta').querySelectorAll('a').forEach((a, i) => { if (i >= MARCAS.length) { a.tabIndex = -1; a.setAttribute('aria-hidden', 'true'); } });
   $('marcas-grid').innerHTML = MARCAS.map(m => `<a href="${marcaLink(m)}" class="card-lift bg-white border border-line rounded-2xl py-6 px-3 text-center font-black uppercase tracking-wide text-sm text-ink hover:text-brand">${esc(m)}</a>`).join('');
 
+  // Nuevos ingresos: los ids más altos primero, con un máximo de 2 tarjetas por marca para que no domine una sola.
+  const POR_MARCA = 2, TOTAL_NUEVOS = 8;
+  $('nuevos').innerHTML = skeletons(TOTAL_NUEVOS);
+  pagina({ size: 100, orden: 'nuevos' }).then(r => {
+    const cuenta = {}, sel = [];
+    for (const t of porColor(r.items)) {
+      if ((cuenta[t.marca] = (cuenta[t.marca] || 0) + 1) > POR_MARCA) continue;
+      sel.push(t); if (sel.length >= TOTAL_NUEVOS) break;
+    }
+    if (!sel.length) return $('nuevos-sec').classList.add('hidden');
+    $('nuevos').innerHTML = sel.map(cardApi).join('');
+  }).catch(() => $('nuevos-sec').classList.add('hidden'));
+
   // Productos reales desde la API (orden: más vendidos)
   $('destacados').innerHTML = skeletons(8);
   pagina({ size: 12 }).then(r => {

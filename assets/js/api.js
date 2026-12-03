@@ -51,7 +51,7 @@ const GRUPOS_ALIAS = { INFANTIL: ['INFANTIL FEMENINO', 'INFANTIL MASCULINO', 'IN
 const gruposDe = txt => [...new Set(String(txt || '').split(',').map(x => x.trim().toUpperCase()).filter(Boolean).flatMap(g => GRUPOS_ALIAS[g] || (GRUPO_LABEL[g] ? [g] : [])))];
 // Catálogo "Ver más": se pide a la API de a un tramo por vez (paginado) y se arman tarjetas por color con foto.
 // Con varios grupos tildados se pide un tramo de cada uno y se intercalan.
-function crearCursor({ search, marca, grupos = [], cats = [] }) {
+function crearCursor({ search, marca, grupos = [], cats = [], orden }) {
   const gs = (grupos.length ? grupos : ['']).map(g => ({ g, page: 0, tp: null, total: 0, fin: false }));
   const cursor = {
     fin: false, total: 0, // total = productos que devuelve la API para el filtro (suma de los grupos)
@@ -60,7 +60,7 @@ function crearCursor({ search, marca, grupos = [], cats = [] }) {
       const nuevas = [];
       while (nuevas.length < minimo && !cursor.fin) {
         const activos = gs.filter(x => !x.fin), per = Math.max(2, Math.ceil(porLlamada / gs.length));
-        const rs = await Promise.all(activos.map(x => paginaApi({ page: x.page + 1, size: per, search, marca, grupo: x.g, cats })));
+        const rs = await Promise.all(activos.map(x => paginaApi({ page: x.page + 1, size: per, search, marca, grupo: x.g, cats, orden })));
         const listas = rs.map((r, i) => {
           const x = activos[i]; x.page++; x.tp = r.total_pages; x.total = r.total; x.fin = x.page >= x.tp;
           return r.items.map(liviano);
@@ -68,6 +68,8 @@ function crearCursor({ search, marca, grupos = [], cats = [] }) {
         cursor.total = gs.reduce((t, x) => t + x.total, 0); cursor.fin = gs.every(x => x.fin);
         const mezcla = [];
         for (let i = 0; listas.some(l => i < l.length); i++) listas.forEach(l => { if (i < l.length) mezcla.push(l[i]); });
+        // Con varios grupos y orden por precio, se reordena el tramo mezclado (precio 0 siempre al final).
+        if (/^precio_/.test(orden || '') && gs.length > 1) { const d = orden === 'precio_asc' ? 1 : -1, k = p => p.precio.normal || (d > 0 ? Infinity : -Infinity); mezcla.sort((a, b) => (k(a) - k(b)) * d || 0); mezcla.sort((a, b) => !a.precio.normal - !b.precio.normal); }
         nuevas.push(...porColor(mezcla));
       }
       return nuevas;
@@ -80,11 +82,12 @@ async function pagina(o = {}) {
   const q = { page: 1, size: 24, cats: [], ...o };
   return paginaApi({ ...q, grupo: q.grupo || '' });
 }
-async function paginaApi({ page = 1, size = 24, search, marca, grupo, cats = [] } = {}) {
+async function paginaApi({ page = 1, size = 24, search, marca, grupo, cats = [], orden } = {}) {
   const a = { p_page: page, p_size: size };
   if (search) a.p_search = search;
   if (marca) a.p_marca = marca;
   if (grupo) a.p_grupo = grupo;
+  if (orden) a.p_orden = orden;
   const ex = await excluirPara(cats);
   if (ex.length) a.p_excluir_subgrupos = ex;
   const r = await rpc('page', a);
@@ -99,13 +102,10 @@ async function productoPorCodigo(cod) {
 }
 
 // ---- Precios (guaraníes, sin decimales) ----
-const fechaOk = f => { if (!f || String(f).startsWith('1899')) return null; const d = new Date(f); return isNaN(d) ? null : d; };
+// Solo se muestra el precio normal: las promociones se negocian aparte (el API igual las trae; ver precioMayoristaPromo).
 function precioDe(p) {
-  const normal = Number(p.precioMayorista) || 0, promo = Number(p.precioMayoristaPromo) || 0;
-  const hoy = new Date(), ini = fechaOk(p.precioMayoristaPromoInicio), fin = fechaOk(p.precioMayoristaPromoValidade);
-  if (fin) fin.setHours(23, 59, 59, 999);
-  const vigente = promo > 0 && (!normal || promo < normal) && (!ini || ini <= hoy) && (!fin || fin >= hoy);
-  return { normal, actual: vigente ? promo : normal, promo: vigente };
+  const normal = Number(p.precioMayorista) || 0;
+  return { normal, actual: normal, promo: false };
 }
 const gs = n => 'Gs. ' + Math.round(n).toLocaleString('es-PY');
 
@@ -130,8 +130,11 @@ function mapProducto(p) {
 }
 
 // Una tarjeta por color: cada producto se repite una vez por cada color con stock. Los colores sin foto no se muestran.
+// Stock mínimo (total del color) para mostrarlo: calzados más de 5 pares, el resto 4 o más.
+const stockMinimo = p => p.categoria === 'calzado' ? 6 : 4;
+const colorVisible = (p, c) => c.stock >= stockMinimo(p);
 function porColor(items) {
-  return items.flatMap(p => (p.colores || []).filter(c => c.stock > 0 && c.img).map(c => ({ ...p, colorSel: c, imagen: c.img })));
+  return items.flatMap(p => (p.colores || []).filter(c => colorVisible(p, c) && c.img).map(c => ({ ...p, colorSel: c, imagen: c.img })));
 }
 
 // ---- Presentación ----

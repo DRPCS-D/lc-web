@@ -7,6 +7,7 @@
     cat: params.get('cat') ? params.get('cat').split(',').filter(c => CATEGORIAS[c]) : [],
     marca: params.get('marca') || '',
     grupos: gruposDe(params.get('grupo')),
+    orden: ['nuevos', 'precio_asc', 'precio_desc'].includes(params.get('orden')) ? params.get('orden') : 'vendidos',
   };
   let pedido = 0, marcas = [], cur = null, mostradas = 0;
 
@@ -19,6 +20,7 @@
     if (S.cat.length) p.set('cat', S.cat.join(','));
     if (S.marca) p.set('marca', S.marca);
     if (S.grupos.length) p.set('grupo', S.grupos.join(','));
+    if (S.orden !== 'vendidos') p.set('orden', S.orden);
     const s = p.toString();
     history.replaceState(null, '', s ? '?' + s : location.pathname);
   }
@@ -47,7 +49,7 @@
   async function cargar(mas) {
     const n = ++pedido;
     chips(); url();
-    if (!mas) { cur = crearCursor({ search: S.q, marca: S.marca, grupos: S.grupos, cats: S.cat }); mostradas = 0; $('estado').textContent = ''; $('pag').innerHTML = ''; $('vacio').classList.add('hidden'); $('grid').classList.remove('hidden'); $('grid').innerHTML = skeletons(12); }
+    if (!mas) { cur = crearCursor({ search: S.q, marca: S.marca, grupos: S.grupos, cats: S.cat, orden: S.orden }); mostradas = 0; $('estado').textContent = ''; $('pag').innerHTML = ''; $('vacio').classList.add('hidden'); $('grid').classList.remove('hidden'); $('grid').innerHTML = skeletons(12); }
     else { const b = $('mas'); if (b) b.remove(); $('grid').insertAdjacentHTML('beforeend', skeletons(8)); }
     try {
       const tarjetas = await cur.siguiente(MIN);
@@ -73,6 +75,8 @@
     const v = e.target.value, i = S.cat.indexOf(v);
     i < 0 ? S.cat.push(v) : S.cat.splice(i, 1); reset();
   });
+  $('orden').value = S.orden;
+  $('orden').addEventListener('change', e => { S.orden = e.target.value; reset(); });
   $('f-marca').addEventListener('change', e => { S.marca = e.target.value; reset(); });
   $('f-grupo').addEventListener('change', e => {
     const v = e.target.value, i = S.grupos.indexOf(v);

@@ -26,6 +26,14 @@
           <h1 class="text-3xl md:text-4xl font-black tracking-tight">Catálogo <span class="text-brand">mayorista</span></h1>
         </div>
         <div class="flex flex-col sm:flex-row gap-2">
+          <label class="flex items-center gap-2 text-sm font-bold">Ordenar por
+            <select id="orden" class="border border-line rounded-full px-4 py-2 text-sm font-normal bg-white focus:outline-none focus:border-brand">
+              <option value="vendidos">Más vendidos</option>
+              <option value="nuevos">Nuevos ingresos</option>
+              <option value="precio_asc">Precio: menor a mayor</option>
+              <option value="precio_desc">Precio: mayor a menor</option>
+            </select>
+          </label>
           <button id="open-filtros" type="button" class="lg:hidden bg-brand text-white font-bold text-sm rounded-full px-5 py-2.5 flex items-center justify-center gap-2"><span class="material-symbols-outlined text-[18px]">tune</span>Filtrar</button>
         </div>
       </div>
