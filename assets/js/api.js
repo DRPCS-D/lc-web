@@ -323,3 +323,21 @@ document.addEventListener('click', e => {
   document.querySelectorAll('[data-cart]').forEach(x => { if (x.dataset.cart === d.cart) { x.classList.remove('bg-white', 'text-brand', 'hover:bg-brand', 'hover:text-white'); x.classList.add('bg-brand', 'text-white'); const i = x.querySelector('.material-symbols-outlined'); if (i) i.textContent = 'check'; } });
   avisoCarrito(nuevo ? 'Agregado al carrito' : 'Ya está en el carrito');
 });
+
+// Pone cada botón [data-cart] de la página según lo que hay en el carrito (agregado / no agregado).
+// Se llama al volver con «atrás» (la página restaurada de memoria conserva el dibujo viejo), al volver a la pestaña y cuando otra pestaña cambia el carrito.
+function sincronizarCarrito() {
+  const claves = new Set(carrito.leer().map(x => claveCarrito(x.id, x.color)));
+  document.querySelectorAll('[data-cart]').forEach(x => {
+    const en = claves.has(x.dataset.cart), i = x.querySelector('.material-symbols-outlined');
+    x.classList.toggle('bg-brand', en); x.classList.toggle('text-white', en);
+    x.classList.toggle('bg-white', !en && x.id !== 'agregar'); x.classList.toggle('text-brand', !en);
+    x.classList.toggle('hover:bg-brand', !en); x.classList.toggle('hover:text-white', !en);
+    if (i) i.textContent = en ? 'check' : 'add_shopping_cart';
+    if (x.id === 'agregar') x.lastChild.textContent = en ? 'En el carrito' : 'Agregar al carrito';
+    else x.title = en ? 'En el carrito' : 'Agregar al carrito';
+  });
+}
+window.addEventListener('pageshow', e => { if (e.persisted) sincronizarCarrito(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) sincronizarCarrito(); });
+window.addEventListener('storage', e => { if (e.key === CARRITO_KEY) sincronizarCarrito(); });

@@ -29,7 +29,7 @@
           <button type="button" data-quitar="${esc(claveCarrito(it.id, it.color))}" aria-label="Quitar del carrito" class="p-2 text-muted hover:text-brand"><span class="material-symbols-outlined">delete</span></button>
         </li>`).join('')}</ul>
       <div class="mt-6 flex flex-col sm:flex-row gap-3">
-        <button id="enviar" type="button" class="flex-1 bg-brand text-white font-extrabold rounded-full px-6 py-3.5 flex items-center justify-center gap-2 hover:bg-brand-dark transition-colors"><span class="material-symbols-outlined">picture_as_pdf</span>Generar PDF y enviar por WhatsApp</button>
+        <button id="enviar" type="button" class="flex-1 bg-brand text-white font-extrabold rounded-full px-6 py-3.5 flex items-center justify-center gap-2 hover:bg-brand-dark transition-colors"><span class="material-symbols-outlined">picture_as_pdf</span>Enviar PDF</button>
         <a href="catalogo.html" class="border-2 border-line font-bold rounded-full px-6 py-3.5 text-center hover:border-brand hover:text-brand transition-colors">Seguir viendo productos</a>
       </div>
       <p id="estado" class="text-sm text-muted mt-3" role="status"></p>`;
@@ -155,7 +155,7 @@
       const doc = await crearPdf(items, det);
       const nombre = 'Pedido-La-Costa-' + new Date().toISOString().slice(0, 10) + '.pdf';
       const blob = doc.output('blob');
-      const lista = items.slice(0, 25).map(i => `- ${i.id} ${i.nombre} (${i.marca})`).join('\n') + (items.length > 25 ? `\n… y ${items.length - 25} más (ver PDF)` : '');
+      const lista = items.slice(0, 25).map(i => `- ${[i.id, i.color, i.marca].filter(Boolean).join(' · ')}`).join('\n') + (items.length > 25 ? `\n… y ${items.length - 25} más (ver PDF)` : '');
       const texto = `Hola La Costa, les envío mi lista de ${items.length} producto${items.length === 1 ? '' : 's'} para cotizar por mayor (PDF adjunto):\n${lista}`;
       const file = new File([blob], nombre, { type: 'application/pdf' });
       const movil = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
