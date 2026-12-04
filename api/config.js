@@ -12,15 +12,15 @@ const leer = async tabla => {
 
 module.exports = async function handler(req, res) {
   try {
-    const [categorias, subgrupos, tipos, tipoSub, stockMin, config, banners, marcas, marcasInfo, menuItems] = await Promise.all(
-      ['categorias', 'subgrupos', 'tipos', 'tipo_subgrupos', 'stock_minimo', 'config', 'banners', 'marcas_cinta', 'marcas', 'menu_items'].map(leer));
+    const [categorias, subgrupos, tipos, tipoSub, stockMin, config, banners, marcas, marcasInfo, menuItems, tipoMarcas] = await Promise.all(
+      ['categorias', 'subgrupos', 'tipos', 'tipo_subgrupos', 'stock_minimo', 'config', 'banners', 'marcas_cinta', 'marcas', 'menu_items', 'tipo_marcas'].map(leer));
     const hoy = new Date().toISOString().slice(0, 10);
     const cfg = Object.fromEntries(config.map(c => [c.clave, c.valor]));
     const out = {
       categorias: categorias.sort((a, b) => a.orden - b.orden),
       subgrupos: subgrupos.map(s => ({ nombre: s.nombre, categoria: s.categoria, oculto: s.oculto })),
       tipos: tipos.filter(t => t.activo).sort((a, b) => a.orden - b.orden)
-        .map(t => ({ clave: t.clave, etiqueta: t.etiqueta, en_filtro: t.en_filtro !== false, subgrupos: tipoSub.filter(x => x.tipo === t.clave).map(x => x.subgrupo) })),
+        .map(t => ({ clave: t.clave, etiqueta: t.etiqueta, en_filtro: t.en_filtro !== false, marcas: tipoMarcas.filter(x => x.tipo === t.clave).map(x => x.marca), subgrupos: tipoSub.filter(x => x.tipo === t.clave).map(x => x.subgrupo) })),
       stock_minimo: Object.fromEntries(stockMin.map(s => [s.clave, s.minimo])),
       ocultar_sin_foto: cfg.ocultar_sin_foto !== false,
       nuevos: cfg.nuevos || null,

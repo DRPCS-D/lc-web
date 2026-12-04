@@ -136,12 +136,12 @@
 
   async function cargarDatos() {
     const t = n => sb.from(n).select('*').then(r => { if (r.error) throw r.error; return r.data; });
-    const [categorias, subgrupos, tipos, tipoSub, stockMin, config, banners, marcas, marcasInfo, menu, hist] = await Promise.all([
-      t('categorias'), t('subgrupos'), t('tipos'), t('tipo_subgrupos'), t('stock_minimo'), t('config'), t('banners'), t('marcas_cinta'), t('marcas'), t('menu_items'),
+    const [categorias, subgrupos, tipos, tipoSub, tipoMarcas, stockMin, config, banners, marcas, marcasInfo, menu, hist] = await Promise.all([
+      t('categorias'), t('subgrupos'), t('tipos'), t('tipo_subgrupos'), t('tipo_marcas'), t('stock_minimo'), t('config'), t('banners'), t('marcas_cinta'), t('marcas'), t('menu_items'),
       sb.from('auditoria').select('*').order('id', { ascending: false }).limit(100).then(r => r.data || []),
     ]);
     let api = [], marcasApi = []; try { const f = await filtrosApi(); api = f.subgrupos || []; marcasApi = f.marcas || []; } catch {}
-    return { categorias, subgrupos, tipos, tipoSub, stockMin, config, banners, marcas, marcasInfo, menu, hist, api, marcasApi };
+    return { categorias, subgrupos, tipos, tipoSub, tipoMarcas, stockMin, config, banners, marcas, marcasInfo, menu, hist, api, marcasApi };
   }
 
   // ---- Piezas de dibujo ----
@@ -187,9 +187,9 @@
   }
 
   // ---- Edición ----
-  const CLAVE_D = { subgrupos: 'subgrupos', categorias: 'categorias', tipos: 'tipos', banners: 'banners', marcas_cinta: 'marcas', marcas: 'marcasInfo', menu_items: 'menu', stock_minimo: 'stockMin', config: 'config', tipo_subgrupos: 'tipoSub' };
-  const PK = { subgrupos: ['nombre'], tipos: ['clave'], categorias: ['clave'], stock_minimo: ['clave'], config: ['clave'], marcas_cinta: ['marca'], marcas: ['marca'], menu_items: ['id'], banners: ['id'], tipo_subgrupos: ['tipo', 'subgrupo'] };
-  const NOMBRE_T = { subgrupos: 'Subgrupo', tipos: 'Tipo', categorias: 'Categoría', stock_minimo: 'Stock mínimo', config: 'Regla', marcas_cinta: 'Marca (cinta)', marcas: 'Marca (datos)', menu_items: 'Menú', banners: 'Banner', tipo_subgrupos: 'Tipo ↔ subgrupo', admins: 'Administrador' };
+  const CLAVE_D = { subgrupos: 'subgrupos', categorias: 'categorias', tipos: 'tipos', banners: 'banners', marcas_cinta: 'marcas', marcas: 'marcasInfo', menu_items: 'menu', stock_minimo: 'stockMin', config: 'config', tipo_subgrupos: 'tipoSub', tipo_marcas: 'tipoMarcas' };
+  const PK = { subgrupos: ['nombre'], tipos: ['clave'], categorias: ['clave'], stock_minimo: ['clave'], config: ['clave'], marcas_cinta: ['marca'], marcas: ['marca'], menu_items: ['id'], banners: ['id'], tipo_subgrupos: ['tipo', 'subgrupo'], tipo_marcas: ['tipo', 'marca'] };
+  const NOMBRE_T = { subgrupos: 'Subgrupo', tipos: 'Tipo', categorias: 'Categoría', stock_minimo: 'Stock mínimo', config: 'Regla', marcas_cinta: 'Marca (cinta)', marcas: 'Marca (datos)', menu_items: 'Menú', banners: 'Banner', tipo_subgrupos: 'Tipo ↔ subgrupo', tipo_marcas: 'Tipo ↔ marca', admins: 'Administrador' };
   const pkDe = (t, fila) => Object.fromEntries(PK[t].map(k => [k, fila[k]]));
   const mismo = (fila, pk) => Object.keys(pk).every(k => fila[k] === pk[k]);
   const quien = () => $('sesion-email').textContent;
@@ -236,6 +236,14 @@
       else { await escribir('tipo_subgrupos', 'delete', null, fila); D.tipoSub = D.tipoSub.filter(f => !mismo(f, fila)); }
       toast('Guardado.');
     } catch (e) { toast(msg(e), true); dibujar(); }
+  }
+  async function cambioTipoMarca(el) {
+    const fila = { tipo: el.dataset.tipo, marca: el.dataset.marca };
+    try {
+      if (el.checked) { await escribir('tipo_marcas', 'insert', fila); D.tipoMarcas.push(fila); }
+      else { await escribir('tipo_marcas', 'delete', null, fila); D.tipoMarcas = D.tipoMarcas.filter(f => !mismo(f, fila)); }
+      toast('Guardado.');
+    } catch (e) { el.checked = !el.checked; toast(msg(e), true); }
   }
   async function guardarConfig(clave, valor) {
     const fila = { clave, valor, actualizado_en: new Date().toISOString(), actualizado_por: quien() };
@@ -411,15 +419,15 @@
     $('f-cuenta').textContent = `${n} de ${D.subgrupos.length}`;
   }
 
-  const CAT_BASE = ['calzado', 'ropa', 'accesorio', 'deporte', 'otros'];
+  const CAT_BASE = ['calzado', 'ropa', 'accesorio', 'otros'];
   function vTipos(d) {
     const porCat = {}; d.subgrupos.forEach(s => { const c = (porCat[s.categoria] = porCat[s.categoria] || { n: 0, ocultos: 0 }); c.n++; if (s.oculto) c.ocultos++; });
     const cats = tabla(['Categoría', 'Clave', 'Orden', 'En el filtro', { t: 'Subgrupos', d: 1 }, { t: 'Ocultos', d: 1 }, ''],
       [...d.categorias].sort((a, b) => a.orden - b.orden).map(c => { const pk = { clave: c.clave }; return [entrada(ed('categorias', pk, 'etiqueta', 'text') + ' data-req="1"', c.etiqueta), esc(c.clave), entrada(ed('categorias', pk, 'orden', 'int'), c.orden, 'num'), sw(ed('categorias', pk, 'en_filtro', 'bool'), c.en_filtro), (porCat[c.clave] || { n: 0 }).n, (porCat[c.clave] || { ocultos: 0 }).ocultos, `<button class="btn btn-outline btn-sm" data-cat-subs="${esc(c.clave)}">Subgrupos</button>${CAT_BASE.includes(c.clave) ? '' : ` <button class="btn btn-ghost btn-sm" data-acc="borrar-cat" data-clave="${esc(c.clave)}" data-nombre="${esc(c.etiqueta)}">Eliminar</button>`}`]; }));
-    const tipos = tabla(['Tipo', 'Orden', 'Activo', 'En el filtro', { t: 'Subgrupos', d: 1 }, ''],
-      [...d.tipos].sort((a, b) => a.orden - b.orden).map(t => { const pk = { clave: t.clave }; const subs = d.tipoSub.filter(x => x.tipo === t.clave).map(x => x.subgrupo); return [entrada(ed('tipos', pk, 'etiqueta', 'text') + ' data-req="1"', t.etiqueta), entrada(ed('tipos', pk, 'orden', 'int'), t.orden, 'num'), sw(ed('tipos', pk, 'activo', 'bool'), t.activo), sw(ed('tipos', pk, 'en_filtro', 'bool'), t.en_filtro !== false), subs.length, `<button class="btn btn-outline btn-sm" data-tipo-subs="${esc(t.clave)}">Subgrupos</button> <button class="btn btn-ghost btn-sm" data-acc="borrar-tipo" data-clave="${esc(t.clave)}" data-nombre="${esc(t.etiqueta)}">Eliminar</button>`]; }));
+    const tipos = tabla(['Tipo', 'Orden', 'Activo', 'En el filtro', { t: 'Subgrupos', d: 1 }, { t: 'Marcas', d: 1 }, ''],
+      [...d.tipos].sort((a, b) => a.orden - b.orden).map(t => { const pk = { clave: t.clave }; const subs = d.tipoSub.filter(x => x.tipo === t.clave).map(x => x.subgrupo); return [entrada(ed('tipos', pk, 'etiqueta', 'text') + ' data-req="1"', t.etiqueta), entrada(ed('tipos', pk, 'orden', 'int'), t.orden, 'num'), sw(ed('tipos', pk, 'activo', 'bool'), t.activo), sw(ed('tipos', pk, 'en_filtro', 'bool'), t.en_filtro !== false), subs.length, d.tipoMarcas.filter(x => x.tipo === t.clave).length, `<button class="btn btn-outline btn-sm" data-tipo-subs="${esc(t.clave)}">Subgrupos</button> <button class="btn btn-ghost btn-sm" data-acc="borrar-tipo" data-clave="${esc(t.clave)}" data-nombre="${esc(t.etiqueta)}">Eliminar</button>`]; }));
     return `<div class="stack">${cabecera('', 'Tipos y categorías', 'Cómo se agrupan los subgrupos en el catálogo. Los cambios se guardan al instante.')}
-      ${seccion('Categorías', `<div class="barra" style="margin-bottom:12px"><input id="nc-nombre" class="input" placeholder="Nueva categoría (ej.: Bolsos)" style="max-width:280px"><button class="btn btn-primary" data-acc="alta-cat">Crear categoría</button></div>${cats}`, 'Se puede cambiar el nombre, el orden y si aparecen en el filtro, y crear categorías nuevas. Las cinco originales no se pueden eliminar (la web las usa por dentro); las que crees sí, cuando no tengan subgrupos.')}
+      ${seccion('Categorías', `<div class="barra" style="margin-bottom:12px"><input id="nc-nombre" class="input" placeholder="Nueva categoría (ej.: Bolsos)" style="max-width:280px"><button class="btn btn-primary" data-acc="alta-cat">Crear categoría</button></div>${cats}`, 'Se puede cambiar el nombre, el orden y si aparecen en el filtro, y crear categorías nuevas. Calzados, Ropa, Accesorios y Otros no se pueden eliminar (la web las usa por dentro); las que crees sí, cuando no tengan subgrupos.')}
       ${seccion('Tipos', `<div class="barra" style="margin-bottom:12px"><input id="nt-nombre" class="input" placeholder="Nuevo tipo (ej.: Playa)" style="max-width:280px"><button class="btn btn-primary" data-acc="alta-tipo">Crear tipo</button></div>${tipos}`, 'Un tipo agrupa subgrupos de cualquier categoría (se marcan con su botón «Subgrupos»). «Activo» apaga el tipo por completo; «En el filtro» lo muestra u oculta en el filtro del catálogo: apagado, el tipo solo sirve para el menú.')}</div>`;
   }
 
@@ -516,11 +524,14 @@
     const porCat = {};
     [...D.subgrupos].sort((a, b) => a.nombre.localeCompare(b.nombre)).forEach(s => { (porCat[s.categoria] = porCat[s.categoria] || []).push(s); });
     const grupos = [...D.categorias].sort((a, b) => a.orden - b.orden).filter(c => porCat[c.clave]).map(c => `<div class="ts-grupo" data-c="${esc(c.clave)}"><p class="ts-cat">${esc(c.etiqueta)}</p><div class="chks">${porCat[c.clave].map(s => `<label class="chk" data-n="${esc(s.nombre.toLowerCase())}"><input type="checkbox" data-accion="tipo-sub" data-tipo="${esc(clave)}" data-sub="${esc(s.nombre)}" ${D.tipoSub.some(x => x.tipo === clave && x.subgrupo === s.nombre) ? 'checked' : ''}>${esc(s.nombre)}${s.oculto ? ' <span class="muted">(oculto)</span>' : ''}</label>`).join('')}</div></div>`).join('');
+    const marcasBase = new Set(D.tipoMarcas.filter(x => x.tipo === clave).map(x => x.marca));
+    const todasMarcas = [...new Set([...D.marcasApi.map(m => m.trim().toUpperCase()), ...marcasBase])].filter(m => marcasBase.has(m) || !/MUESTRA|\.MP$/i.test(m)).sort((a, b) => a.localeCompare(b));
+    const marcasHtml = `<div class="ts-grupo" id="ts-marcas"><p class="ts-cat">Marcas completas (todos sus productos)</p><div class="chks">${todasMarcas.map(m => `<label class="chk" data-n="${esc(m.toLowerCase())}"><input type="checkbox" data-accion="tipo-marca" data-tipo="${esc(clave)}" data-marca="${esc(m)}" ${marcasBase.has(m) ? 'checked' : ''}>${esc(m)}</label>`).join('')}</div></div>`;
     $('modal-cuerpo').innerHTML = `
-      <div class="modal-head"><div><p class="muted" style="font-size:12px">Subgrupos del tipo</p><h2 style="font-size:18px">${esc(t.etiqueta)}</h2></div><button type="button" class="btn btn-ghost btn-icon" data-modal="cerrar" aria-label="Cerrar">✕</button></div>
-      <div class="modal-body"><p class="muted" style="margin-bottom:10px">Marcá los subgrupos que forman este tipo. Cada casilla se guarda al instante.</p>
-        <input id="ts-q" class="input" placeholder="Buscar subgrupo…" style="margin-bottom:12px">
-        <div class="ts-lista">${grupos}</div></div>
+      <div class="modal-head"><div><p class="muted" style="font-size:12px">Contenido del tipo</p><h2 style="font-size:18px">${esc(t.etiqueta)}</h2></div><button type="button" class="btn btn-ghost btn-icon" data-modal="cerrar" aria-label="Cerrar">✕</button></div>
+      <div class="modal-body"><p class="muted" style="margin-bottom:10px">Un producto entra en este tipo si su <b>subgrupo</b> está marcado o si su <b>marca</b> está marcada (se suman). Marcar una marca incluye todos sus productos, útil cuando el sistema no separa bien lo deportivo de lo casual. Cada casilla se guarda al instante.</p>
+        <div style="display:flex;gap:8px;margin-bottom:12px"><input id="ts-q" class="input" placeholder="Buscar subgrupo o marca…"><button type="button" class="btn btn-outline" id="ts-ir-marcas">Ir a marcas ↓</button></div>
+        <div class="ts-lista">${grupos}${marcasHtml}</div></div>
       <div class="modal-pie"><button type="button" class="btn btn-primary" data-modal="cerrar">Listo</button></div>`;
     $('modal').classList.remove('hidden'); $('ts-q').focus();
   }
@@ -575,8 +586,9 @@
   });
   document.addEventListener('change', e => {
     const el = e.target; if (!D || !el.closest('#modal')) return;
-    if (el.dataset.accion === 'tipo-sub') cambioTipoSub(el); else if (el.dataset.accion === 'cat-sub') cambioCatSub(el);
+    if (el.dataset.accion === 'tipo-sub') cambioTipoSub(el); else if (el.dataset.accion === 'cat-sub') cambioCatSub(el); else if (el.dataset.accion === 'tipo-marca') cambioTipoMarca(el);
   });
+  document.addEventListener('click', e => { if (e.target.id === 'ts-ir-marcas') { const m = $('ts-marcas'); m.hidden = false; $('ts-marcas').scrollIntoView({ block: 'start' }); } });
   document.addEventListener('input', e => {
     if (e.target.id !== 'ts-q') return;
     const q = e.target.value.trim().toLowerCase();

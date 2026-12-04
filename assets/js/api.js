@@ -13,15 +13,14 @@ const LC = {
   ocultar: ['MKT', 'MKT VARIOS', 'MUESTRA', 'EQUIPO INFORMATICO'],
 };
 
-const CATEGORIAS = { calzado: 'Calzados', ropa: 'Ropa', deporte: 'Deportes', accesorio: 'Accesorios', otros: 'Otros' };
-// 'deporte' (pelotas, guantes, etc.) no se lista como categoría: se llega por el tipo Deportes.
-const CAT_OCULTAS = ['deporte', 'otros'];
+const CATEGORIAS = { calzado: 'Calzados', ropa: 'Ropa', accesorio: 'Accesorios', otros: 'Otros' };
+// 'otros' (lo que no encaja en ninguna) no se lista como categoría. Lo deportivo se llega por el tipo Deportes.
+const CAT_OCULTAS = ['otros'];
 // Subgrupo del sistema -> categoría del sitio (por patrón; lo no reconocido cae en "otros").
 const CAT_REGLAS = [
   ['calzado', /^(BOTA|SANDALIA|CHAMPION|ZAPATILLA|ZAPATO|CHATITA|FUTBOL (SALON|CAMPO|SUIZO)$|TENIS$|DEPORTIVO|ALPARGATA|CHINELA|PANTUFLA|MOCASIN|BORCEGO|PALMILLA|SUECO)/],
   ['accesorio', /^(BOLSO|CARTERA|BILLETERA|MOCHILA|MORRAL|RI[ÑN]ONERA|CARTUCHERA|LUNCHERA|FUNDA)/],
   ['ropa', /^(CAMISETA|CAMISA|BLUSA|POLO|BUZO|CAMPERA|MOLETON|PULOVER|SUETER|CONJUNTO|SHORT|BERMUDA|PANTALON|JEANS|LEGGINS|POLLERA|ENTERIZO|PIJAMA|BOXERS|ROPA INTERIOR|BRASIER|TRAJE|MEDIA|NATACION$|VESTIDO)/],
-  ['deporte', /^(PELOTA|RED |ARO |GUANTE|BOXEO|MUSCULACION|GYM|ACCESORIOS GYM|PILATE|PROTECTOR|FUTBOL ACCESORIOS|TENIS DE MESA|NATACION ACCESORIO|FISIOTERAPIA|TROFEO|MEDALLA)/],
   ['accesorio', /^(KEPIS|LENTES|CINTO|LLAVERO|PULSERA|BOTELLA|TERMO|ACCESORIO)/],
 ];
 const subNorm = s => (s || '').trim().toUpperCase();
@@ -31,7 +30,7 @@ const catDe = sub => { const s = subNorm(sub); if (CONFIG.subCat[s]) return CONF
 // clave: { label, subgrupos: [nombres exactos del subgrupo en la base] }
 // cat: suma todos los subgrupos de esa categoría interna; subgrupos: nombres exactos extra.
 const TIPOS = {
-  deportes: { label: 'Deportes', cat: 'deporte', subgrupos: ['FUTBOL CAMPO', 'FUTBOL SALON', 'FUTBOL SUIZO', 'CHAMPION PADEL', 'SHORT CICLISTA', 'SHORT FUTBOL', 'SHORT VOLLEY'] },
+  deportes: { label: 'Deportes', subgrupos: ['FUTBOL CAMPO', 'FUTBOL SALON', 'FUTBOL SUIZO', 'CHAMPION PADEL', 'SHORT CICLISTA', 'SHORT FUTBOL', 'SHORT VOLLEY'] },
   escolar: { label: 'Escolar', subgrupos: ['CHAMPION ESCOLAR', 'ZAPATO ESCOLAR'] },
   social: { label: 'Social', subgrupos: ['ZAPATO SOCIAL'] },
   casual: { label: 'Casual', subgrupos: ['ZAPATO URBANO', 'CHAMPION URBANO'] },
@@ -68,7 +67,7 @@ function aplicarConfig(c) {
   }
   if (Array.isArray(c.tipos)) {
     Object.keys(TIPOS).forEach(k => delete TIPOS[k]);
-    c.tipos.forEach(t => { TIPOS[t.clave] = { label: t.etiqueta, subgrupos: t.subgrupos, enFiltro: t.en_filtro !== false }; });
+    c.tipos.forEach(t => { TIPOS[t.clave] = { label: t.etiqueta, subgrupos: t.subgrupos, marcas: t.marcas || [], enFiltro: t.en_filtro !== false }; });
   }
   if (c.stock_minimo && Object.keys(c.stock_minimo).length) CONFIG.stockMinimo = c.stock_minimo;
   if (typeof c.ocultar_sin_foto === 'boolean') CONFIG.ocultarSinFoto = c.ocultar_sin_foto;
@@ -132,19 +131,28 @@ const GRUPOS_ALIAS = { INFANTIL: ['INFANTIL FEMENINO', 'INFANTIL MASCULINO', 'IN
 const gruposDe = txt => [...new Set(String(txt || '').split(',').map(x => x.trim().toUpperCase()).filter(Boolean).flatMap(g => GRUPOS_ALIAS[g] || (GRUPO_LABEL[g] ? [g] : [])))];
 // Catálogo "Ver más": se pide a la API de a un tramo por vez (paginado) y se arman tarjetas por color con foto.
 // Con varios grupos tildados se pide un tramo de cada uno y se intercalan.
+// Un tipo reúne productos por subgrupo y por marca (la API no permite "marca O subgrupo" en una sola consulta):
+// se hace una consulta por los subgrupos de los tipos y otra por cada marca de los tipos, y se unen sin repetir.
+function consultasDe(tipos, marca) {
+  if (!tipos.length) return [{}];
+  const conSubs = tipos.some(t => TIPOS[t] && ((TIPOS[t].subgrupos || []).length || TIPOS[t].cat));
+  const marcas = [...new Set(tipos.flatMap(t => (TIPOS[t] && TIPOS[t].marcas) || []))].filter(m => !marcaOculta(m) && (!marca || marca.trim().toUpperCase() === m));
+  return [...(conSubs ? [{}] : []), ...marcas.map(m => ({ marca: m, sinTipos: true }))];
+}
 function crearCursor({ search, marca, grupos = [], cats = [], tipos = [], orden }) {
-  const gs = (grupos.length ? grupos : ['']).map(g => ({ g, page: 0, tp: null, total: 0, fin: false }));
+  const gs = consultasDe(tipos, marca).flatMap(q => (grupos.length ? grupos : ['']).map(g => ({ g, q, page: 0, tp: null, total: 0, fin: false })));
+  const vistos = new Set();
   const cursor = {
-    fin: false, total: 0, // total = productos que devuelve la API para el filtro (suma de los grupos)
+    fin: !gs.length, total: 0, // total = productos que devuelve la API para el filtro (suma de las consultas; puede repetir alguno)
     // Devuelve al menos `minimo` tarjetas nuevas (o todas las que queden). Cada vuelta es una llamada paginada por grupo.
     async siguiente(minimo = 24, porLlamada = 12) {
       const nuevas = [];
       while (nuevas.length < minimo && !cursor.fin) {
         const activos = gs.filter(x => !x.fin), per = Math.max(2, Math.ceil(porLlamada / gs.length));
-        const rs = await Promise.all(activos.map(x => paginaApi({ page: x.page + 1, size: per, search, marca, grupo: x.g, cats, tipos, orden })));
+        const rs = await Promise.all(activos.map(x => paginaApi({ page: x.page + 1, size: per, search, marca: x.q.marca || marca, grupo: x.g, cats, tipos: x.q.sinTipos ? [] : tipos, orden })));
         const listas = rs.map((r, i) => {
           const x = activos[i]; x.page++; x.tp = r.total_pages; x.total = r.total; x.fin = x.page >= x.tp;
-          return r.items.map(liviano);
+          return r.items.filter(p => !vistos.has(p.id) && vistos.add(p.id)).map(liviano);
         });
         cursor.total = gs.reduce((t, x) => t + x.total, 0); cursor.fin = gs.every(x => x.fin);
         const mezcla = [];
