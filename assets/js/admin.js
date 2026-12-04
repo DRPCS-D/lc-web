@@ -766,7 +766,7 @@
     const wa = (cfg.whatsapp && cfg.whatsapp.numero) || '', tel = (cfg.telefono && cfg.telefono.texto) || '';
     return `<div class="stack">${cabecera('', 'Contacto', 'Números que muestra la web. Los cambios se guardan al instante y se ven en unos minutos.')}
       <div class="card card-p"><div class="grid g2">
-        <label class="field"><span>WhatsApp (con código de país, solo dígitos)</span><input class="input sm" data-accion="wa" inputmode="numeric" value="${esc(wa)}" placeholder="595983715488"><small class="muted">Se usa en los botones de WhatsApp, el pie, el carrito y el PDF. Se muestra como ${esc(wa ? fmtWa(wa) : '—')}.</small></label>
+        <label class="field"><span>WhatsApp (con código de país, solo dígitos)</span><input class="input sm" data-accion="wa" inputmode="numeric" value="${esc(wa)}" placeholder="595983715488"><small class="muted">Se usa en los botones de WhatsApp, el pie, la cotización y el PDF. Se muestra como ${esc(wa ? fmtWa(wa) : '—')}.</small></label>
         <label class="field"><span>Teléfono fijo (como se muestra)</span><input class="input sm" data-accion="tel" value="${esc(tel)}" placeholder="+595 61 504 285"></label></div></div>
       <p class="muted" style="font-size:12px">Los textos de los mensajes de WhatsApp siguen definidos en la web.</p></div>`;
   }

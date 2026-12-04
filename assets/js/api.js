@@ -307,12 +307,12 @@ function attrsCarrito(p, color, img) {
 function botonCarrito(p, clases) {
   const c = p.colorSel || (p.colores || []).find(x => x.img) || (p.colores || [])[0];
   const color = c ? c.nombre : '', en = carrito.tiene(claveCarrito(p.id, color));
-  return `<button type="button" ${attrsCarrito(p, color, c && c.img)} aria-label="Agregar al carrito" title="${en ? 'En el carrito' : 'Agregar al carrito'}" class="${clases} flex items-center justify-center shadow-md transition-colors ${en ? 'bg-brand text-white' : 'bg-white text-brand hover:bg-brand hover:text-white'}"><span class="material-symbols-outlined text-[20px]">${en ? 'check' : 'add_shopping_cart'}</span></button>`;
+  return `<button type="button" ${attrsCarrito(p, color, c && c.img)} aria-label="Agregar a la cotización" title="${en ? 'En la cotización' : 'Agregar a la cotización'}" class="${clases} flex items-center justify-center shadow-md transition-colors ${en ? 'bg-brand text-white' : 'bg-white text-brand hover:bg-brand hover:text-white'}"><span class="material-symbols-outlined text-[20px]">${en ? 'check' : 'add'}</span></button>`;
 }
 function avisoCarrito(txt) {
   let t = document.getElementById('aviso-carrito');
   if (!t) { t = document.createElement('div'); t.id = 'aviso-carrito'; t.setAttribute('role', 'status'); t.className = 'fixed bottom-24 left-1/2 -translate-x-1/2 z-[60] bg-ink text-white text-sm font-bold rounded-md px-4 py-3 shadow-lg transition-opacity'; document.body.appendChild(t); }
-  t.innerHTML = txt + ' · <a href="carrito.html" class="underline">Ver carrito</a>'; t.style.opacity = 1;
+  t.innerHTML = txt + ' · <a href="carrito.html" class="underline">Ver cotización</a>'; t.style.opacity = 1;
   clearTimeout(t._h); t._h = setTimeout(() => { t.style.opacity = 0; }, 2800);
 }
 document.addEventListener('click', e => {
@@ -321,7 +321,7 @@ document.addEventListener('click', e => {
   const d = b.dataset;
   const nuevo = carrito.agregar({ id: d.id, nombre: d.nombre, marca: d.marca, color: d.color, img: d.img });
   document.querySelectorAll('[data-cart]').forEach(x => { if (x.dataset.cart === d.cart) { x.classList.remove('bg-white', 'text-brand', 'hover:bg-brand', 'hover:text-white'); x.classList.add('bg-brand', 'text-white'); const i = x.querySelector('.material-symbols-outlined'); if (i) i.textContent = 'check'; } });
-  avisoCarrito(nuevo ? 'Agregado al carrito' : 'Ya está en el carrito');
+  avisoCarrito(nuevo ? 'Agregado a la cotización' : 'Ya está en la cotización');
 });
 
 // Pone cada botón [data-cart] de la página según lo que hay en el carrito (agregado / no agregado).
@@ -333,9 +333,9 @@ function sincronizarCarrito() {
     x.classList.toggle('bg-brand', en); x.classList.toggle('text-white', en);
     x.classList.toggle('bg-white', !en && x.id !== 'agregar'); x.classList.toggle('text-brand', !en);
     x.classList.toggle('hover:bg-brand', !en); x.classList.toggle('hover:text-white', !en);
-    if (i) i.textContent = en ? 'check' : 'add_shopping_cart';
-    if (x.id === 'agregar') x.lastChild.textContent = en ? 'En el carrito' : 'Agregar al carrito';
-    else x.title = en ? 'En el carrito' : 'Agregar al carrito';
+    if (i) i.textContent = en ? 'check' : 'add';
+    if (x.id === 'agregar') x.lastChild.textContent = en ? 'En la cotización' : 'Agregar a la cotización';
+    else x.title = en ? 'En la cotización' : 'Agregar a la cotización';
   });
 }
 window.addEventListener('pageshow', e => { if (e.persisted) sincronizarCarrito(); });

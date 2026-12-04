@@ -110,7 +110,7 @@ configLista.then(function () {
   $('pag').addEventListener('click', e => { if (e.target.closest('#mas')) cargar(true); });
   $('limpiar').addEventListener('click', limpiar);
   $('limpiar2').addEventListener('click', limpiar);
-  $('wa-lista').href = waUrl('Hola La Costa, quiero la lista de precios mayorista.');
+  $('wa-lista').href = waUrl('Hola, quiero la lista de precios mayorista.');
 
   const side = $('filtros'), ov = $('overlay');
   const abrir = o => { side.classList.toggle('hidden', !o); ov.classList.toggle('hidden', !o); };

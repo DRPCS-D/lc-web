@@ -51,7 +51,7 @@
               <input name="q" type="search" aria-label="Buscar" class="bg-transparent text-sm text-ink placeholder:text-muted focus:outline-none w-40 lg:w-56" placeholder="Buscar producto, marca o ref.">
               <button class="bg-brand text-white rounded-full w-8 h-8 flex items-center justify-center" aria-label="Buscar"><span class="material-symbols-outlined text-[18px]">search</span></button>
             </form>
-            <a href="carrito.html" aria-label="Carrito" class="relative p-1 text-white"><span class="material-symbols-outlined text-[28px]">shopping_cart</span><span id="carrito-n" class="hidden absolute -top-0.5 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-white text-brand text-[11px] font-bold items-center justify-center"></span></a>
+            <a href="carrito.html" aria-label="Cotizar" class="relative p-1 text-white flex items-center gap-1.5"><span class="material-symbols-outlined text-[28px]">local_shipping</span><span class="hidden sm:inline font-bold text-sm">Cotizar</span><span id="carrito-n" class="hidden absolute -top-0.5 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-white text-brand text-[11px] font-bold items-center justify-center"></span></a>
             <button id="menu-btn" type="button" aria-label="Abrir menú" aria-expanded="false" class="xl:hidden p-1 text-white"><span class="material-symbols-outlined text-[30px]">menu</span></button>
           </div>
         </div>
@@ -79,7 +79,7 @@
 
   // ---------- WhatsApp flotante ----------
   const wa = document.createElement('a');
-  wa.href = waUrl('Hola La Costa, quiero información para comprar por mayor.'); wa.target = '_blank'; wa.rel = 'noopener'; wa.setAttribute('aria-label', 'Escribir por WhatsApp');
+  wa.href = waUrl('Hola, quiero información para comprar por mayor.'); wa.target = '_blank'; wa.rel = 'noopener'; wa.setAttribute('aria-label', 'Escribir por WhatsApp');
   wa.className = 'fixed bottom-4 right-4 z-40 bg-brand hover:bg-brand-dark text-white rounded-full w-14 h-14 flex items-center justify-center shadow-lg hover:scale-105 transition-transform';
   wa.innerHTML = '<span class="material-symbols-outlined fill text-[28px]">chat</span>';
   document.body.appendChild(wa);
@@ -107,11 +107,11 @@
             <li><a class="hover:text-white" href="catalogo.html?cat=accesorio">Accesorios</a></li>
             <li><a class="hover:text-white" href="catalogo.html?tipo=deportes">Deportes</a></li>
             <li><a class="hover:text-white" href="marcas">Marcas</a></li>
-            <li><a class="hover:text-white" href="carrito.html">Mi carrito</a></li></ul></div>
+            <li><a class="hover:text-white" href="carrito.html">Cotizar</a></li></ul></div>
         <div><h5 class="text-white font-extrabold mb-4">La empresa</h5>
           <ul class="space-y-2 text-sm">
             <li><a class="hover:text-white" href="empresa">Quiénes somos</a></li>
-            <li><a class="hover:text-white" href="${waUrl('Hola La Costa, quiero abrir una cuenta mayorista.')}" target="_blank" rel="noopener">Abrir cuenta mayorista</a></li>
+            <li><a class="hover:text-white" href="${waUrl('Hola, quiero abrir una cuenta mayorista.')}" target="_blank" rel="noopener">Abrir cuenta mayorista</a></li>
             <li><a class="hover:text-white" href="${LC.web}/login" target="_blank" rel="noopener">Acceso clientes</a></li></ul></div>
         <div class="col-span-2 md:col-span-1"><h5 class="text-white font-extrabold mb-4">Contacto</h5>
           <ul class="space-y-2 text-sm">

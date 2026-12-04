@@ -7,16 +7,16 @@
     const items = carrito.leer();
     if (!items.length) {
       root.innerHTML = `<div class="text-center py-16 border-2 border-dashed border-line rounded-md">
-        <span class="material-symbols-outlined text-brand text-[48px]">shopping_cart</span>
-        <h2 class="text-xl font-black mt-2">Tu carrito está vacío</h2>
-        <p class="text-muted mt-1">Tocá el botón del carrito en cualquier producto para sumarlo.</p>
+        <span class="material-symbols-outlined text-brand text-[48px]">local_shipping</span>
+        <h2 class="text-xl font-black mt-2">Tu cotización está vacía</h2>
+        <p class="text-muted mt-1">Tocá el botón del camión en cualquier producto para sumarlo.</p>
         <a href="catalogo.html" class="inline-block mt-4 bg-brand text-white font-bold rounded-full px-6 py-2.5 hover:bg-brand-dark">Ver catálogo</a></div>`;
       return;
     }
     root.innerHTML = `
       <div class="flex items-center justify-between gap-3 mb-3">
         <p class="font-bold">${items.length} producto${items.length === 1 ? '' : 's'}</p>
-        <button id="vaciar" type="button" class="text-sm font-bold text-brand hover:underline">Vaciar carrito</button>
+        <button id="vaciar" type="button" class="text-sm font-bold text-brand hover:underline">Vaciar cotización</button>
       </div>
       <ul class="border border-line rounded-md divide-y divide-line">${items.map(it => `
         <li class="flex items-center gap-4 p-3">
@@ -26,7 +26,7 @@
             <a href="producto.html?cod=${encodeURIComponent(it.id)}" class="font-bold text-sm uppercase hover:text-brand block truncate">${esc(it.nombre)}</a>
             <p class="text-xs text-muted">REF: ${esc(it.id)}${it.color && it.color !== 'DVS' ? ` · Color: ${esc(cap(it.color))}` : ''}</p>
           </div>
-          <button type="button" data-quitar="${esc(claveCarrito(it.id, it.color))}" aria-label="Quitar del carrito" class="p-2 text-muted hover:text-brand"><span class="material-symbols-outlined">delete</span></button>
+          <button type="button" data-quitar="${esc(claveCarrito(it.id, it.color))}" aria-label="Quitar de la cotización" class="p-2 text-muted hover:text-brand"><span class="material-symbols-outlined">delete</span></button>
         </li>`).join('')}</ul>
       <div class="mt-6 flex flex-col sm:flex-row gap-3">
         <button id="enviar" type="button" class="flex-1 bg-brand text-white font-extrabold rounded-full px-6 py-3.5 flex items-center justify-center gap-2 hover:bg-brand-dark transition-colors"><span class="material-symbols-outlined">picture_as_pdf</span>Enviar PDF</button>
@@ -38,7 +38,7 @@
   root.addEventListener('click', e => {
     const q = e.target.closest('[data-quitar]');
     if (q) { carrito.quitar(q.dataset.quitar); pintar(); return; }
-    if (e.target.closest('#vaciar')) { if (confirm('¿Vaciar el carrito?')) { carrito.vaciar(); pintar(); } return; }
+    if (e.target.closest('#vaciar')) { if (confirm('¿Vaciar la cotización?')) { carrito.vaciar(); pintar(); } return; }
     if (e.target.closest('#enviar')) enviar();
   });
 
@@ -156,7 +156,7 @@
       const nombre = 'Pedido-La-Costa-' + new Date().toISOString().slice(0, 10) + '.pdf';
       const blob = doc.output('blob');
       const lista = items.slice(0, 25).map(i => `- ${[i.id, i.color, i.marca].filter(Boolean).join(' · ')}`).join('\n') + (items.length > 25 ? `\n… y ${items.length - 25} más (ver PDF)` : '');
-      const texto = `Hola La Costa, les envío mi lista de ${items.length} producto${items.length === 1 ? '' : 's'} para cotizar por mayor (PDF adjunto):\n${lista}`;
+      const texto = `Hola, les envío mi lista de ${items.length} producto${items.length === 1 ? '' : 's'} para cotizar por mayor (PDF adjunto):\n${lista}`;
       const file = new File([blob], nombre, { type: 'application/pdf' });
       const movil = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
       if (movil && navigator.canShare && navigator.canShare({ files: [file] })) {

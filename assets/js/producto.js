@@ -59,7 +59,7 @@
             <div id="talles" class="flex flex-wrap gap-2"></div>
           </div>
           <div class="flex flex-col sm:flex-row gap-2">
-            <button type="button" id="agregar" class="flex-1 border-2 border-brand text-brand font-extrabold rounded-full px-6 py-3.5 flex items-center justify-center gap-2 hover:bg-brand hover:text-white transition-colors"><span class="material-symbols-outlined">add_shopping_cart</span>Agregar al carrito</button>
+            <button type="button" id="agregar" class="flex-1 border-2 border-brand text-brand font-extrabold rounded-full px-6 py-3.5 flex items-center justify-center gap-2 hover:bg-brand hover:text-white transition-colors"><span class="material-symbols-outlined">add</span>Agregar a la cotización</button>
                         <a id="consultar" href="#" target="_blank" rel="noopener" class="flex-1 bg-brand text-white font-extrabold rounded-full px-6 py-3.5 flex items-center justify-center gap-2 hover:bg-brand-dark transition-colors"><span class="material-symbols-outlined">chat</span>Pedir por WhatsApp</a>
           </div>
           <ul class="grid sm:grid-cols-3 gap-2 text-xs font-semibold text-muted">
@@ -70,7 +70,7 @@
         </div>
       </div>`;
 
-    const consulta = () => waUrl(`Hola La Costa, me interesa por mayor: ${p.nombre} (${p.marca}) REF ${p.ref}` + (st.color.nombre !== 'DVS' ? `, color ${st.color.nombre}` : '') + '. ¿Me confirman disponibilidad y condiciones?');
+    const consulta = () => waUrl(`Hola, me interesa por mayor: ${p.nombre} (${p.marca}) REF ${p.ref}` + (st.color.nombre !== 'DVS' ? `, color ${st.color.nombre}` : '') + '. ¿Me confirman disponibilidad y condiciones?');
 
     function pintar() {
       const c = st.color, img = c.imgGrande || c.img;
@@ -89,7 +89,7 @@
       const en = carrito.tiene(claveCarrito(p.id, c.nombre)), nb = $('agregar');
       nb.setAttribute('data-cart', claveCarrito(p.id, c.nombre)); nb.dataset.id = p.id; nb.dataset.nombre = p.nombre; nb.dataset.marca = p.marca; nb.dataset.color = c.nombre; nb.dataset.img = c.img || '';
       nb.className = 'flex-1 font-extrabold rounded-full px-6 py-3.5 flex items-center justify-center gap-2 transition-colors border-2 border-brand ' + (en ? 'bg-brand text-white' : 'text-brand hover:bg-brand hover:text-white');
-      nb.innerHTML = `<span class="material-symbols-outlined">${en ? 'check' : 'add_shopping_cart'}</span>${en ? 'En el carrito' : 'Agregar al carrito'}`;
+      nb.innerHTML = `<span class="material-symbols-outlined">${en ? 'check' : 'add'}</span>${en ? 'En la cotización' : 'Agregar a la cotización'}`;
     }
 
     const cs = $('colores');
