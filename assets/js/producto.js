@@ -15,7 +15,7 @@
   productoPorCodigo(cod).then(mostrar).catch(() => noEncontrado('No se pudo cargar el producto'));
 
   function mostrar(p) {
-    if (!p) return noEncontrado('Producto no encontrado');
+    if (!p || marcaOculta(p.marca)) return noEncontrado('Producto no encontrado');
     document.title = p.nombre + ' — La Costa SRL';
     const cat = CATEGORIAS[p.categoria];
     const conStock = p.colores.filter(c => colorVisible(p, c));
@@ -55,7 +55,7 @@
             <div class="flex items-center justify-between mb-2"><h2 class="font-extrabold text-sm uppercase tracking-wide text-brand">Color</h2><span id="color-sel" class="text-xs text-muted uppercase"></span></div>
             <div id="colores" class="flex flex-wrap gap-2"></div></div>`}
           <div>
-            <h2 class="font-extrabold text-sm uppercase tracking-wide text-brand mb-2">Talles disponibles</h2>
+            <div class="flex items-baseline justify-between gap-2 mb-2"><h2 class="font-extrabold text-sm uppercase tracking-wide text-brand">Talles disponibles</h2><span id="talle-sis" class="text-xs text-muted"></span></div>
             <div id="talles" class="flex flex-wrap gap-2"></div>
           </div>
           <div class="flex flex-col sm:flex-row gap-2">
@@ -77,6 +77,9 @@
       $('foto').innerHTML = img ? `<img src="${img}" alt="${esc(p.nombre)}" referrerpolicy="no-referrer" class="w-full h-full object-contain p-3">` : SIN_FOTO;
       $('disp').innerHTML = c.stock > 0 ? `<span class="w-2 h-2 rounded-full ${c.stock <= 10 ? 'bg-orange-500' : 'bg-emerald-500'}"></span>${c.stock <= 10 ? 'Últimas unidades' : 'Stock disponible'} (${c.stock} u.)` : '<span class="w-2 h-2 rounded-full bg-red-500"></span>Agotado';
       $('talles').innerHTML = c.talles.filter(t => t.stock > 0).map(t => `<span class="border border-line rounded-lg px-3 py-1.5 text-sm font-bold">${esc(t.talle)}</span>`).join('') || '<span class="text-sm text-muted">Sin talles disponibles</span>';
+      // Si la marca tiene definida su numeración (panel > Marcas) y hay talles numéricos, se aclara cuál es.
+      const sis = sistemaTalle(p.marca, p.categoria), numerico = c.talles.some(t => t.stock > 0 && !isNaN(parseFloat(t.talle)));
+      $('talle-sis').textContent = sis && numerico ? (sis === 'BR' ? 'Numeración brasileña' : 'Numeración europea') : '';
       const cs = $('colores');
       if (cs) {
         cs.innerHTML = lista.map((x, i) => `<button type="button" data-c="${i}" title="${esc(x.nombre)}" class="w-16 h-16 bg-white rounded-xl border-2 ${x === c ? 'border-brand' : 'border-line hover:border-neutral-400'} overflow-hidden">${x.img ? `<img src="${x.img}" alt="${esc(x.nombre)}" referrerpolicy="no-referrer" class="w-full h-full object-contain">` : `<span class="text-[10px] text-muted px-1">${esc(x.nombre)}</span>`}</button>`).join('');

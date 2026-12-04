@@ -12,20 +12,25 @@ const leer = async tabla => {
 
 module.exports = async function handler(req, res) {
   try {
-    const [categorias, subgrupos, tipos, tipoSub, stockMin, config, banners, marcas] = await Promise.all(
-      ['categorias', 'subgrupos', 'tipos', 'tipo_subgrupos', 'stock_minimo', 'config', 'banners', 'marcas_cinta'].map(leer));
+    const [categorias, subgrupos, tipos, tipoSub, stockMin, config, banners, marcas, marcasInfo, menuItems] = await Promise.all(
+      ['categorias', 'subgrupos', 'tipos', 'tipo_subgrupos', 'stock_minimo', 'config', 'banners', 'marcas_cinta', 'marcas', 'menu_items'].map(leer));
     const hoy = new Date().toISOString().slice(0, 10);
     const cfg = Object.fromEntries(config.map(c => [c.clave, c.valor]));
     const out = {
       categorias: categorias.sort((a, b) => a.orden - b.orden),
       subgrupos: subgrupos.map(s => ({ nombre: s.nombre, categoria: s.categoria, oculto: s.oculto })),
       tipos: tipos.filter(t => t.activo).sort((a, b) => a.orden - b.orden)
-        .map(t => ({ clave: t.clave, etiqueta: t.etiqueta, subgrupos: tipoSub.filter(x => x.tipo === t.clave).map(x => x.subgrupo) })),
+        .map(t => ({ clave: t.clave, etiqueta: t.etiqueta, en_filtro: t.en_filtro !== false, subgrupos: tipoSub.filter(x => x.tipo === t.clave).map(x => x.subgrupo) })),
       stock_minimo: Object.fromEntries(stockMin.map(s => [s.clave, s.minimo])),
       ocultar_sin_foto: cfg.ocultar_sin_foto !== false,
       nuevos: cfg.nuevos || null,
       banners: banners.filter(b => b.activo && (!b.desde || b.desde <= hoy) && (!b.hasta || b.hasta >= hoy)).sort((a, b) => a.orden - b.orden)
         .map(b => ({ imagen: b.imagen, alt: b.alt, href: b.href })),
+      talles_marca: Object.fromEntries(marcasInfo.filter(m => m.sistema).map(m => [m.marca.trim().toUpperCase(), { sistema: m.sistema, cats: m.categorias_talle || [] }])),
+      menu: menuItems.filter(m => m.activo).sort((a, b) => a.orden - b.orden || a.id - b.id)
+        .map(m => ({ id: m.id, padre_id: m.padre_id, etiqueta: m.etiqueta, enlace: m.enlace, cats: m.cats, tipos: m.tipos, grupos: m.grupos, marca: m.marca, ord: m.ord })),
+      marcas_ocultas: marcasInfo.filter(m => m.oculta).map(m => m.marca.trim().toUpperCase()),
+      marcas_info: Object.fromEntries(marcasInfo.filter(m => m.logo || m.nombre_visible).map(m => [m.marca.trim().toUpperCase(), { logo: m.logo || null, nombre: m.nombre_visible || null }])),
       contacto: { whatsapp: cfg.whatsapp && cfg.whatsapp.numero || null, telefono: cfg.telefono && cfg.telefono.texto || null },
       marcas: marcas.filter(m => m.activo).sort((a, b) => a.orden - b.orden).map(m => m.marca),
     };

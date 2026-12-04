@@ -1,11 +1,12 @@
 // Header, footer y lista de cotización compartidos. Cada página define <div id="site-header" data-active="..."> y <div id="site-footer">.
 // Requiere api.js cargado antes.
 (function () {
-  const links = [
-    ['femenino', 'Femenino', 'catalogo.html?grupo=FEMENINO'],
-    ['masculino', 'Masculino', 'catalogo.html?grupo=MASCULINO'],
-    ['infantil', 'Infantil', 'catalogo.html?grupo=INFANTIL'],
-    ['deportes', 'Deportes', 'catalogo.html?tipo=deportes'],
+  // Menú de respaldo; si el panel define uno (CONFIG.menu), reemplaza a este.
+  const MENU_BASE = [
+    { etiqueta: 'Femenino', href: 'catalogo.html?grupo=FEMENINO', hijos: [] },
+    { etiqueta: 'Masculino', href: 'catalogo.html?grupo=MASCULINO', hijos: [] },
+    { etiqueta: 'Infantil', href: 'catalogo.html?grupo=INFANTIL', hijos: [] },
+    { etiqueta: 'Deportes', href: 'catalogo.html?tipo=deportes', hijos: [] },
   ];
   // La opción activa sale de la URL: en el catálogo, la que coincide con el filtro de grupo o categoría.
   const qs = new URLSearchParams(location.search);
@@ -15,8 +16,26 @@
   const h = document.getElementById('site-header');
   if (h) {
     const active = h.dataset.active;
-    const nav = links.map(([k, t, href]) => `<a href="${href}" class="h-full flex items-center px-4 text-[13px] font-bold uppercase tracking-wider text-white border-b-[3px] transition-colors hover:bg-white/15 ${esActivo(href) ? 'border-white' : 'border-transparent'}">${t}</a>`).join('');
-    const navM = links.map(([k, t, href]) => `<a href="${href}" class="block py-3 border-b border-white/15 font-bold uppercase tracking-wider text-sm ${esActivo(href) ? 'text-accent' : 'text-white'}">${t}</a>`).join('');
+    const CHEV = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+    const navDe = menu => menu.map(it => {
+      const cls = `h-full flex items-center gap-1 px-4 text-[13px] font-bold uppercase tracking-wider text-white border-b-[3px] transition-colors hover:bg-white/15 ${esActivo(it.href) ? 'border-white' : 'border-transparent'}`;
+      if (!it.hijos.length) return `<a href="${esc(it.href)}" class="${cls}">${esc(it.etiqueta)}</a>`;
+      return `<div class="relative h-full group"><a href="${esc(it.href)}" class="${cls}" aria-haspopup="true">${esc(it.etiqueta)}${CHEV}</a>
+        <div class="hidden group-hover:grid group-focus-within:grid grid-flow-col gap-x-2 absolute left-0 top-full ${it.hijos.length > 1 ? 'min-w-[440px]' : 'min-w-[220px]'} bg-white text-ink rounded-b-xl shadow-xl border border-line border-t-0 py-2 px-2 z-50" style="grid-template-rows:repeat(${Math.ceil(it.hijos.length / 2)},auto)">
+          ${it.hijos.map(h => `<a href="${esc(h.href)}" class="block px-5 py-2 text-sm font-semibold normal-case tracking-normal hover:bg-soft hover:text-brand ${esActivo(h.href) ? 'text-brand' : ''}">${esc(h.etiqueta)}</a>`).join('')}
+        </div></div>`;
+    }).join('');
+    const navMDe = menu => menu.map((it, i) => {
+      const cls = `font-bold uppercase tracking-wider text-sm ${esActivo(it.href) ? 'text-accent' : 'text-white'}`;
+      if (!it.hijos.length) return `<a href="${esc(it.href)}" class="block py-3 border-b border-white/15 ${cls}">${esc(it.etiqueta)}</a>`;
+      return `<div class="border-b border-white/15"><div class="flex items-center justify-between"><a href="${esc(it.href)}" class="flex-1 py-3 ${cls}">${esc(it.etiqueta)}</a><button type="button" data-sub="${i}" aria-expanded="false" aria-label="Ver ${esc(it.etiqueta)}" class="p-3 text-white">${CHEV}</button></div>
+        <div id="sub-m-${i}" class="hidden pb-2 pl-3">${it.hijos.map(h => `<a href="${esc(h.href)}" class="block py-2 text-sm text-white/90">${esc(h.etiqueta)}</a>`).join('')}</div></div>`;
+    }).join('');
+    const pintarMenu = () => {
+      const menu = CONFIG.menu || MENU_BASE;
+      document.getElementById('nav-p').innerHTML = navDe(menu);
+      document.getElementById('nav-m-lista').innerHTML = navMDe(menu);
+    };
     h.outerHTML = `<div class="bg-ink text-white text-[13px]">
         <div class="max-w-7xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
           <span class="flex items-center gap-2"><span class="material-symbols-outlined text-accent text-[16px]">local_shipping</span>Entregas ágiles para clientes mayoristas</span>
@@ -26,7 +45,7 @@
       <header class="sticky top-0 z-50 bg-brand shadow-md">
         <div class="max-w-7xl mx-auto px-4 h-[68px] flex items-center justify-between gap-4">
           <a href="index.html" class="shrink-0" aria-label="La Costa SRL - inicio"><img src="assets/img/logo.svg" alt="La Costa" class="h-5 min-[420px]:h-7 sm:h-8 w-auto logo-white"></a>
-          <nav class="hidden xl:flex items-stretch h-[68px] self-stretch" aria-label="Principal">${nav}</nav>
+          <nav class="hidden xl:flex items-stretch h-[68px] self-stretch" aria-label="Principal" id="nav-p"></nav>
           <div class="flex items-center gap-2">
             <form action="catalogo.html" class="hidden md:flex items-center bg-white rounded-full pl-4 pr-1 py-1 gap-2">
               <input name="q" type="search" aria-label="Buscar" class="bg-transparent text-sm text-ink placeholder:text-muted focus:outline-none w-40 lg:w-56" placeholder="Buscar producto, marca o ref.">
@@ -38,9 +57,15 @@
         </div>
         <div id="menu-m" class="hidden xl:hidden bg-brand-dark px-4 pb-4">
           <form action="catalogo.html" class="flex items-center bg-white rounded-full pl-4 pr-1 py-1 gap-2 my-3"><input name="q" type="search" aria-label="Buscar" class="bg-transparent text-sm text-ink focus:outline-none w-full" placeholder="Buscar producto, marca o ref."><button class="bg-brand text-white rounded-full w-8 h-8 flex items-center justify-center" aria-label="Buscar"><span class="material-symbols-outlined text-[18px]">search</span></button></form>
-          ${navM}
+          <div id="nav-m-lista"></div>
         </div>
       </header>`;
+    pintarMenu(); configLista.then(pintarMenu);
+    document.getElementById('menu-m').addEventListener('click', e => {
+      const b = e.target.closest('[data-sub]'); if (!b) return;
+      const abierto = document.getElementById('sub-m-' + b.dataset.sub).classList.toggle('hidden') === false;
+      b.setAttribute('aria-expanded', abierto); b.firstElementChild.style.transform = abierto ? 'rotate(180deg)' : '';
+    });
     const btn = document.getElementById('menu-btn'), m = document.getElementById('menu-m');
     btn.addEventListener('click', () => {
       const open = m.classList.toggle('hidden') === false;
@@ -81,7 +106,7 @@
             <li><a class="hover:text-white" href="catalogo.html?cat=ropa">Ropa</a></li>
             <li><a class="hover:text-white" href="catalogo.html?cat=accesorio">Accesorios</a></li>
             <li><a class="hover:text-white" href="catalogo.html?tipo=deportes">Deportes</a></li>
-            <li><a class="hover:text-white" href="index.html#marcas">Marcas</a></li>
+            <li><a class="hover:text-white" href="marcas">Marcas</a></li>
             <li><a class="hover:text-white" href="carrito.html">Mi carrito</a></li></ul></div>
         <div><h5 class="text-white font-extrabold mb-4">La empresa</h5>
           <ul class="space-y-2 text-sm">

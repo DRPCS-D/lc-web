@@ -29,7 +29,7 @@ configLista.then(function () {
 
   function renderFiltros() {
     $('f-cat').innerHTML = Object.entries(CATEGORIAS).filter(([k]) => !CAT_OCULTAS.includes(k)).map(([k, l]) => check(k, l, S.cat.includes(k))).join('');
-    $('f-tipo').innerHTML = Object.entries(TIPOS).map(([k, t]) => check(k, t.label, S.tipos.includes(k))).join('');
+    $('f-tipo').innerHTML = Object.entries(TIPOS).filter(([k, t]) => t.enFiltro !== false || S.tipos.includes(k)).map(([k, t]) => check(k, t.label, S.tipos.includes(k))).join('');
     $('f-marca').innerHTML = opt('', 'Todas las marcas', !S.marca) + marcas.map(m => opt(m, m, S.marca === m)).join('');
     $('f-grupo').innerHTML = Object.entries(GRUPO_LABEL).map(([k, l]) => check(k, l, S.grupos.includes(k))).join('');
   }
@@ -108,6 +108,6 @@ configLista.then(function () {
   ov.addEventListener('click', () => abrir(false));
 
   renderFiltros();
-  filtrosApi().then(f => { marcas = (f.marcas || []).filter(m => !/MUESTRA/i.test(m)); renderFiltros(); }).catch(() => {});
+  filtrosApi().then(f => { marcas = (f.marcas || []).filter(m => !/MUESTRA/i.test(m) && !marcaOculta(m)); renderFiltros(); }).catch(() => {});
   cargar(false);
 });

@@ -36,8 +36,26 @@ const TIPOS = {
   social: { label: 'Social', subgrupos: ['ZAPATO SOCIAL'] },
   casual: { label: 'Casual', subgrupos: ['ZAPATO URBANO', 'CHAMPION URBANO'] },
 };
+// ---- Menú principal (panel > Menú): enlaces a partir de los filtros del catálogo ----
+// Un enlace propio solo puede ser una página del sitio o una dirección http(s); nunca javascript: ni similares.
+const enlaceSeguro = u => !/^\/\//.test(String(u || '').trim()) && /^(https?:\/\/[^\s"'<>]+|[\w\-./]+(\?[^\s"'<>#]*)?(#[\w\-]*)?)$/i.test(String(u || '').trim());
+function menuHref(it) {
+  if (it.enlace) return enlaceSeguro(it.enlace) ? it.enlace.trim() : '#';
+  const p = new URLSearchParams();
+  if ((it.cats || []).length) p.set('cat', it.cats.join(','));
+  if ((it.tipos || []).length) p.set('tipo', it.tipos.join(','));
+  if (it.marca) p.set('marca', it.marca);
+  if ((it.grupos || []).length) p.set('grupo', it.grupos.join(','));
+  if (it.ord) p.set('orden', it.ord);
+  const q = p.toString();
+  return 'catalogo.html' + (q ? '?' + q : '');
+}
+function armarMenu(items) {
+  const tops = items.filter(m => !m.padre_id);
+  return tops.map(t => ({ etiqueta: t.etiqueta, href: menuHref(t), hijos: items.filter(h => h.padre_id === t.id).map(h => ({ etiqueta: h.etiqueta, href: menuHref(h) })) }));
+}
 // ---- Configuración desde la base (api/config.js). Los valores de arriba son el respaldo si no responde. ----
-const CONFIG = { subCat: {}, stockMinimo: { calzado: 6, '*': 4 }, ocultarSinFoto: true, nuevos: { total: 8, por_marca: 2, pool: 100 }, banners: null, marcas: null };
+const CONFIG = { subCat: {}, stockMinimo: { calzado: 6, '*': 4 }, ocultarSinFoto: true, nuevos: { total: 8, por_marca: 2, pool: 100 }, banners: null, marcas: null, tallesMarca: {}, marcasInfo: {}, marcasOcultas: [], menu: null };
 function aplicarConfig(c) {
   if (Array.isArray(c.categorias) && c.categorias.length) {
     Object.keys(CATEGORIAS).forEach(k => delete CATEGORIAS[k]);
@@ -50,13 +68,17 @@ function aplicarConfig(c) {
   }
   if (Array.isArray(c.tipos)) {
     Object.keys(TIPOS).forEach(k => delete TIPOS[k]);
-    c.tipos.forEach(t => { TIPOS[t.clave] = { label: t.etiqueta, subgrupos: t.subgrupos }; });
+    c.tipos.forEach(t => { TIPOS[t.clave] = { label: t.etiqueta, subgrupos: t.subgrupos, enFiltro: t.en_filtro !== false }; });
   }
   if (c.stock_minimo && Object.keys(c.stock_minimo).length) CONFIG.stockMinimo = c.stock_minimo;
   if (typeof c.ocultar_sin_foto === 'boolean') CONFIG.ocultarSinFoto = c.ocultar_sin_foto;
   if (c.nuevos) CONFIG.nuevos = { ...CONFIG.nuevos, ...c.nuevos };
   if (Array.isArray(c.banners) && c.banners.length) CONFIG.banners = c.banners;
   if (Array.isArray(c.marcas) && c.marcas.length) CONFIG.marcas = c.marcas;
+  if (c.talles_marca) CONFIG.tallesMarca = c.talles_marca;
+  if (c.marcas_info) CONFIG.marcasInfo = c.marcas_info;
+  if (Array.isArray(c.menu) && c.menu.length) CONFIG.menu = armarMenu(c.menu);
+  if (Array.isArray(c.marcas_ocultas)) CONFIG.marcasOcultas = c.marcas_ocultas;
   if (c.contacto) {
     if (/^\d{8,15}$/.test(c.contacto.whatsapp || '')) LC.wa = c.contacto.whatsapp;
     if (c.contacto.telefono) LC.telefono = c.contacto.telefono;
@@ -170,6 +192,21 @@ const gs = n => 'Gs. ' + Math.round(n).toLocaleString('es-PY');
 
 // ---- Mapeo al modelo del sitio ----
 const imgUrl = (c, w) => c && c.imgId ? `https://lh3.googleusercontent.com/d/${c.imgId}=w${w}${c.imgV ? '?v=' + c.imgV : ''}` : null;
+// Numeración de los talles numéricos de una marca: 'EU' (europea), 'BR' (brasileña) o null si no está definida en el panel
+// o no aplica a esa categoría (cada marca indica en qué categorías vale su numeración).
+const sistemaTalle = (marca, categoria) => { const m = CONFIG.tallesMarca[(marca || '').trim().toUpperCase()]; return m && (!categoria || m.cats.includes(categoria)) ? m.sistema : null; };
+// Logo y nombre para mostrar de una marca (panel > Marcas). Sin datos: el nombre tal cual viene del sistema.
+// Marcas que se ocultan por completo (panel > Marcas): no se muestran sus productos ni se listan en filtros o portada.
+const marcaOculta = marca => CONFIG.marcasOcultas.includes((marca || '').trim().toUpperCase());
+const infoMarca = marca => CONFIG.marcasInfo[(marca || '').trim().toUpperCase()] || {};
+// Tarjeta de marca (logo, o el nombre en texto si no tiene logo). La usan la portada, /empresa y /marcas.
+const nombreMarca = m => infoMarca(m).nombre || m;
+const tarjetaMarca = m => {
+  const i = infoMarca(m), n = esc(nombreMarca(m)), href = `catalogo.html?marca=${encodeURIComponent(m)}`;
+  return i.logo
+    ? `<a href="${href}" class="card-lift bg-white border border-line rounded-2xl h-24 px-4 flex items-center justify-center" aria-label="${n}"><img src="${esc(i.logo)}" alt="${n}" loading="lazy" class="max-h-14 max-w-full w-auto object-contain"></a>`
+    : `<a href="${href}" class="card-lift bg-white border border-line rounded-2xl h-24 px-3 flex items-center justify-center text-center font-black uppercase tracking-wide text-sm text-ink hover:text-brand">${n}</a>`;
+};
 const TALLE_ALIAS = { PQ: 'P', MD: 'M', GD: 'G', DVS: 'Único', TU: 'Único' };
 const TALLE_ORDEN = ['PP', 'P', 'M', 'G', 'GG', 'XG', 'XXG', 'Único'];
 const talleLabel = t => TALLE_ALIAS[String(t).toUpperCase()] || String(t);
@@ -193,7 +230,7 @@ function mapProducto(p) {
 const stockMinimo = p => CONFIG.stockMinimo[p.categoria] ?? CONFIG.stockMinimo['*'] ?? 4;
 const colorVisible = (p, c) => c.stock >= stockMinimo(p);
 function porColor(items) {
-  return items.flatMap(p => (p.colores || []).filter(c => colorVisible(p, c) && (c.img || !CONFIG.ocultarSinFoto)).map(c => ({ ...p, colorSel: c, imagen: c.img })));
+  return items.filter(p => !marcaOculta(p.marca)).flatMap(p => (p.colores || []).filter(c => colorVisible(p, c) && (c.img || !CONFIG.ocultarSinFoto)).map(c => ({ ...p, colorSel: c, imagen: c.img })));
 }
 
 // ---- Presentación ----

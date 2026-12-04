@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#9f1814">
+<title>Marcas — La Costa SRL</title>
+<meta name="description" content="Todas las marcas de calzados, ropa y artículos que distribuye La Costa SRL en Paraguay. Entrá a una marca y mirá su catálogo mayorista.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_PY">
+<meta property="og:site_name" content="La Costa SRL">
+<meta property="og:title" content="Marcas — La Costa SRL">
+<meta property="og:description" content="Todas las marcas que distribuye La Costa SRL.">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/ubuntu-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/lacosta.css">
+<link rel="stylesheet" href="assets/css/tailwind.css">
+</head>
+<body class="bg-white text-ink antialiased">
+<div id="site-header" data-active="marcas"></div>
+
+<main>
+  <section class="bg-soft border-b border-line">
+    <div class="max-w-7xl mx-auto px-4 py-12 text-center">
+      <p class="text-brand font-bold text-sm uppercase tracking-wide">Nuestras marcas</p>
+      <h1 class="text-3xl md:text-4xl font-black tracking-tight">Todas las marcas</h1>
+      <p class="text-muted mt-2">Entrá a una marca para ver su catálogo mayorista.</p>
+      <form class="mt-6 max-w-sm mx-auto" role="search" onsubmit="return false">
+        <input id="q" type="search" placeholder="Buscar marca…" aria-label="Buscar marca" class="w-full border border-line rounded-full px-5 py-3 bg-white outline-none focus:border-brand">
+      </form>
+    </div>
+  </section>
+
+  <section class="max-w-7xl mx-auto px-4 py-12">
+    <p id="cuenta" class="text-sm text-muted mb-4" aria-live="polite"></p>
+    <div id="grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3"></div>
+    <p id="vacio" class="hidden text-center text-muted py-10">No encontramos marcas con ese nombre.</p>
+    <div class="text-center mt-10"><a href="catalogo.html" class="inline-block bg-brand text-white font-bold rounded-full px-8 py-3 hover:bg-brand-dark">Ver todo el catálogo</a></div>
+  </section>
+</main>
+
+<div id="site-footer"></div>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/layout.js"></script>
+<script>
+  configLista.then(async () => {
+    const $ = id => document.getElementById(id);
+    let todas = [];
+    try { todas = (await filtrosApi()).marcas || []; } catch (e) { todas = CONFIG.marcas || []; }
+    // Marcas activas: sin las muestras ni las desactivadas en el panel; sin repetir y por nombre.
+    const vistas = new Set();
+    todas = todas.filter(m => { const k = (m || '').trim().toUpperCase(); if (!k || vistas.has(k) || /MUESTRA|\.MP$/i.test(k) || marcaOculta(m)) return false; vistas.add(k); return true; })
+      .sort((a, b) => nombreMarca(a).localeCompare(nombreMarca(b), 'es'));
+    const dibujar = () => {
+      const q = $('q').value.trim().toLowerCase();
+      const ver = q ? todas.filter(m => nombreMarca(m).toLowerCase().includes(q) || m.toLowerCase().includes(q)) : todas;
+      $('grid').innerHTML = ver.map(tarjetaMarca).join('');
+      $('vacio').classList.toggle('hidden', ver.length > 0);
+      $('cuenta').textContent = ver.length + (ver.length === 1 ? ' marca' : ' marcas');
+    };
+    $('q').addEventListener('input', dibujar);
+    dibujar();
+  });
+</script>
+</body>
+</html>

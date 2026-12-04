@@ -58,25 +58,33 @@
 </div>
 
 <!-- Panel -->
-<div id="v-app" class="hidden">
-  <header class="top">
-    <div class="top-row">
-      <div class="marca"><span class="logo" role="img" aria-label="La Costa SRL"></span><span>Panel</span></div>
-      <nav class="nav" id="nav" aria-label="Secciones"></nav>
-      <div class="acciones">
-        <div class="yo"><b id="sesion-email"></b><small>Administrador</small></div>
+<div id="v-app" class="app hidden">
+  <aside class="side" id="side" aria-label="Menú del panel">
+    <div class="side-top"><span class="logo" role="img" aria-label="La Costa SRL"></span><span class="side-tag">Panel de administración</span></div>
+    <nav class="side-nav" id="nav" aria-label="Secciones"></nav>
+    <div class="side-pie">
+      <div class="yo"><b id="sesion-email"></b><small>Administrador</small></div>
+      <div class="side-btns">
         <button id="recargar" type="button" class="btn btn-ghost btn-icon" title="Actualizar datos" aria-label="Actualizar datos"></button>
         <button id="tema-app" type="button" class="btn btn-ghost btn-icon tema" aria-label="Cambiar tema"></button>
         <button id="salir" type="button" class="btn btn-ghost btn-icon" title="Cerrar sesión" aria-label="Cerrar sesión"></button>
       </div>
     </div>
-    <nav class="nav-m" id="nav-m" aria-label="Secciones"></nav>
-  </header>
-  <main>
-    <p id="aviso" class="aviso hidden" role="status"></p>
-    <div id="contenido"></div>
-  </main>
+  </aside>
+  <div id="scrim" class="scrim"></div>
+  <div class="app-main">
+    <header class="m-top">
+      <button id="menu-btn" type="button" class="btn btn-ghost btn-icon" aria-label="Abrir menú" aria-controls="side"></button>
+      <span class="logo" role="img" aria-label="La Costa SRL"></span>
+    </header>
+    <main>
+      <p id="aviso" class="aviso hidden" role="status"></p>
+      <div id="contenido"></div>
+    </main>
+  </div>
 </div>
+
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true"><div class="modal-card" id="modal-cuerpo"></div></div>
 
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 

@@ -87,7 +87,8 @@
   <section class="max-w-7xl mx-auto px-4 py-14 text-center">
     <h2 class="text-3xl md:text-4xl font-black tracking-tight">Marcas con las que trabajamos</h2>
     <p class="text-muted mt-2">Una cartera de marcas nacionales e internacionales.</p>
-    <div id="marcas" class="mt-8 flex flex-wrap justify-center gap-3"></div>
+    <div id="marcas" class="mt-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 text-left"></div>
+    <div class="mt-8"><a href="marcas" class="inline-block bg-brand text-white font-bold rounded-full px-8 py-3 hover:bg-brand-dark">Ver todas las marcas</a></div>
   </section>
 
   <!-- 6. TODO EN UN SOLO LUGAR: texto a la izquierda y grilla de categorías abajo -->
@@ -156,8 +157,11 @@
 <script>
   document.getElementById('cta-wa').href = waUrl('Hola La Costa, quiero abrir una cuenta mayorista.');
   document.getElementById('redes').innerHTML = window.REDES_HTML;
-  document.getElementById('marcas').innerHTML = ['TOPPER', 'KELME', 'LIVE UP', 'ONEPRO', 'PATACHOCA', 'FREE WAY', 'PETITE JOLIE', 'MITCHELL & NESS', 'VITORIA', 'WORLD COLOR', 'MININAS', 'MOLTEN', 'RAINHA', 'RAMARIM', 'DANNA LU', 'STREET STAR', 'KGERON', 'PCH']
-    .map(m => `<a href="catalogo.html?marca=${encodeURIComponent(m)}" class="border border-line rounded-full px-5 py-2 font-bold text-sm hover:border-brand hover:text-brand transition-colors">${m}</a>`).join('');
+  // Las mismas marcas (y logos) que «Nuestras marcas» de la portada.
+  configLista.then(() => {
+    const base = ['TOPPER', 'KELME', 'LIVE UP', 'ONEPRO', 'PATACHOCA', 'FREE WAY', 'PETITE JOLIE', 'MITCHELL & NESS', 'VITORIA', 'WORLD COLOR', 'MININAS', 'MOLTEN', 'RAINHA', 'RAMARIM', 'DANNA LU', 'STREET STAR', 'KGERON', 'PCH'];
+    document.getElementById('marcas').innerHTML = (CONFIG.marcas || base).filter(m => !marcaOculta(m)).map(tarjetaMarca).join('');
+  });
 </script>
 </body>
 </html>

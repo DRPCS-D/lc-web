@@ -14,9 +14,19 @@
     sol: ico('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
     luna: ico('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/>'),
     salir: ico('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>'),
+    menu: ico('<rect x="3" y="4" width="18" height="6" rx="1"/><rect x="3" y="14" width="18" height="6" rx="1"/>'),
+    marcas: ico('<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>'),
+    hamburguesa: ico('<path d="M4 6h16M4 12h16M4 18h16"/>'),
+    resumen: ico('<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/>'),
+    subgrupos: ico('<path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/>'),
+    tipos: ico('<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/>'),
+    reglas: ico('<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>'),
+    portada: ico('<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>'),
+    contacto: ico('<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 10a16 16 0 0 0 6 6l1.4-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>'),
+    historial: ico('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/>'),
     recargar: ico('<path d="M21 12a9 9 0 0 0-15-6.7L3 8M3 3v5h5M3 12a9 9 0 0 0 15 6.7L21 16M21 21v-5h-5"/>'),
   };
-  $('salir').innerHTML = ICO.salir; $('recargar').innerHTML = ICO.recargar;
+  $('salir').innerHTML = ICO.salir; $('recargar').innerHTML = ICO.recargar; $('menu-btn').innerHTML = ICO.hamburguesa;
 
   // ---- Tema claro / oscuro ----
   function pintarTema() {
@@ -96,15 +106,20 @@
   $('recargar').addEventListener('click', () => abrirPanel());
 
   // ---- Panel: secciones ----
-  const SECCIONES = [['resumen', 'Resumen'], ['subgrupos', 'Subgrupos'], ['tipos', 'Tipos y categorías'], ['reglas', 'Reglas'], ['portada', 'Portada'], ['contacto', 'Contacto'], ['historial', 'Historial']];
+  const SECCIONES = [['resumen', 'Resumen'], ['subgrupos', 'Subgrupos'], ['tipos', 'Tipos y categorías'], ['reglas', 'Reglas'], ['marcas', 'Marcas'], ['portada', 'Portada'], ['menu', 'Menú'], ['contacto', 'Contacto'], ['historial', 'Historial']];
   let D = null;
   const actual = () => { const h = location.hash.slice(1); return SECCIONES.some(s => s[0] === h) ? h : 'resumen'; };
   function pintarNav() {
-    const html = SECCIONES.map(([k, t]) => `<a href="#${k}" class="${k === actual() ? 'on' : ''}">${t}</a>`).join('');
-    $('nav').innerHTML = html; $('nav-m').innerHTML = html;
+    const grupos = { subgrupos: 'Catálogo', portada: 'Web', historial: 'Sistema' };
+    $('nav').innerHTML = SECCIONES.map(([k, t]) => `${grupos[k] ? `<p class="nav-grupo">${grupos[k]}</p>` : ''}<a href="#${k}" class="${k === actual() ? 'on' : ''}" ${k === actual() ? 'aria-current="page"' : ''}>${ICO[k]}<span>${t}</span></a>`).join('');
   }
+  // Menú en el celular: se abre con el botón y se cierra al elegir una sección, al tocar fuera o con Esc.
+  const menu = abrir => $('v-app').classList.toggle('menu-abierto', abrir);
+  $('menu-btn').addEventListener('click', () => menu(true));
+  $('scrim').addEventListener('click', () => menu(false));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') menu(false); });
   async function refrescarHist() { const r = await sb.from('auditoria').select('*').order('id', { ascending: false }).limit(100); if (!r.error) D.hist = r.data || []; }
-  window.addEventListener('hashchange', async () => { if (!D) return; if (actual() === 'historial') await refrescarHist(); dibujar(); });
+  window.addEventListener('hashchange', async () => { menu(false); if (!D) return; if (actual() === 'historial') await refrescarHist(); dibujar(); window.scrollTo(0, 0); });
 
   async function abrirPanel() {
     ver('v-app'); aviso('');
@@ -121,12 +136,12 @@
 
   async function cargarDatos() {
     const t = n => sb.from(n).select('*').then(r => { if (r.error) throw r.error; return r.data; });
-    const [categorias, subgrupos, tipos, tipoSub, stockMin, config, banners, marcas, hist] = await Promise.all([
-      t('categorias'), t('subgrupos'), t('tipos'), t('tipo_subgrupos'), t('stock_minimo'), t('config'), t('banners'), t('marcas_cinta'),
+    const [categorias, subgrupos, tipos, tipoSub, stockMin, config, banners, marcas, marcasInfo, menu, hist] = await Promise.all([
+      t('categorias'), t('subgrupos'), t('tipos'), t('tipo_subgrupos'), t('stock_minimo'), t('config'), t('banners'), t('marcas_cinta'), t('marcas'), t('menu_items'),
       sb.from('auditoria').select('*').order('id', { ascending: false }).limit(100).then(r => r.data || []),
     ]);
-    let api = []; try { api = (await filtrosApi()).subgrupos || []; } catch {}
-    return { categorias, subgrupos, tipos, tipoSub, stockMin, config, banners, marcas, hist, api };
+    let api = [], marcasApi = []; try { const f = await filtrosApi(); api = f.subgrupos || []; marcasApi = f.marcas || []; } catch {}
+    return { categorias, subgrupos, tipos, tipoSub, stockMin, config, banners, marcas, marcasInfo, menu, hist, api, marcasApi };
   }
 
   // ---- Piezas de dibujo ----
@@ -140,10 +155,11 @@
 
   function dibujar() {
     pintarNav();
-    const vistas = { resumen: vResumen, subgrupos: vSubgrupos, tipos: vTipos, reglas: vReglas, portada: vPortada, contacto: vContacto, historial: vHistorial };
+    const vistas = { resumen: vResumen, subgrupos: vSubgrupos, tipos: vTipos, reglas: vReglas, marcas: vMarcas, portada: vPortada, contacto: vContacto, menu: vMenu, historial: vHistorial };
     $('contenido').innerHTML = vistas[actual()](D);
     if (actual() === 'resumen') $('auditar').addEventListener('click', () => auditar(D));
     if (actual() === 'subgrupos') filtrarSubgrupos();
+    if (actual() === 'marcas') filtrarMarcas();
   }
 
   const mapas = d => ({
@@ -171,9 +187,9 @@
   }
 
   // ---- Edición ----
-  const CLAVE_D = { subgrupos: 'subgrupos', categorias: 'categorias', tipos: 'tipos', banners: 'banners', marcas_cinta: 'marcas', stock_minimo: 'stockMin', config: 'config', tipo_subgrupos: 'tipoSub' };
-  const PK = { subgrupos: ['nombre'], tipos: ['clave'], categorias: ['clave'], stock_minimo: ['clave'], config: ['clave'], marcas_cinta: ['marca'], banners: ['id'], tipo_subgrupos: ['tipo', 'subgrupo'] };
-  const NOMBRE_T = { subgrupos: 'Subgrupo', tipos: 'Tipo', categorias: 'Categoría', stock_minimo: 'Stock mínimo', config: 'Regla', marcas_cinta: 'Marca', banners: 'Banner', tipo_subgrupos: 'Tipo ↔ subgrupo', admins: 'Administrador' };
+  const CLAVE_D = { subgrupos: 'subgrupos', categorias: 'categorias', tipos: 'tipos', banners: 'banners', marcas_cinta: 'marcas', marcas: 'marcasInfo', menu_items: 'menu', stock_minimo: 'stockMin', config: 'config', tipo_subgrupos: 'tipoSub' };
+  const PK = { subgrupos: ['nombre'], tipos: ['clave'], categorias: ['clave'], stock_minimo: ['clave'], config: ['clave'], marcas_cinta: ['marca'], marcas: ['marca'], menu_items: ['id'], banners: ['id'], tipo_subgrupos: ['tipo', 'subgrupo'] };
+  const NOMBRE_T = { subgrupos: 'Subgrupo', tipos: 'Tipo', categorias: 'Categoría', stock_minimo: 'Stock mínimo', config: 'Regla', marcas_cinta: 'Marca (cinta)', marcas: 'Marca (datos)', menu_items: 'Menú', banners: 'Banner', tipo_subgrupos: 'Tipo ↔ subgrupo', admins: 'Administrador' };
   const pkDe = (t, fila) => Object.fromEntries(PK[t].map(k => [k, fila[k]]));
   const mismo = (fila, pk) => Object.keys(pk).every(k => fila[k] === pk[k]);
   const quien = () => $('sesion-email').textContent;
@@ -274,6 +290,7 @@
   document.addEventListener('input', e => {
     const el = e.target; if (!el.closest('#contenido')) return;
     if (el.id === 'f-buscar' || el.id === 'f-cat') filtrarSubgrupos();
+    if (el.id === 'fm-q' || el.id === 'fm-sis') filtrarMarcas();
   });
   document.addEventListener('click', async e => {
     const b = e.target.closest('#contenido [data-acc]'); if (!b || !D) return;
@@ -288,6 +305,17 @@
         if (!clave || D.tipos.some(t => t.clave === clave)) throw new Error('Ya existe un tipo con ese nombre.');
         await escribir('tipos', 'insert', { clave, etiqueta: et, orden: Math.max(0, ...D.tipos.map(t => t.orden)) + 1, activo: true });
         toast('Tipo creado. Asignale subgrupos desde la pestaña Subgrupos.'); D = await cargarDatos(); dibujar();
+      } else if (acc === 'alta-cat') {
+        const et = $('nc-nombre').value.trim(); if (!et) throw new Error('Escribí el nombre de la categoría.');
+        const clave = et.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+        if (!clave || D.categorias.some(c => c.clave === clave)) throw new Error('Ya existe una categoría con ese nombre.');
+        await escribir('categorias', 'insert', { clave, etiqueta: et, orden: Math.max(0, ...D.categorias.map(c => c.orden)) + 1, en_filtro: true });
+        toast('Categoría creada. Asignale subgrupos con su botón «Subgrupos».'); D = await cargarDatos(); dibujar();
+      } else if (acc === 'borrar-cat') {
+        const n = D.subgrupos.filter(s => s.categoria === b.dataset.clave).length;
+        if (n) throw new Error(`«${b.dataset.nombre}» todavía tiene ${n} subgrupos. Movelos a otra categoría primero (botón «Subgrupos» de la otra).`);
+        if (!confirm(`¿Eliminar la categoría «${b.dataset.nombre}»? Se puede restaurar desde el Historial.`)) return;
+        await escribir('categorias', 'delete', null, { clave: b.dataset.clave }); toast('Categoría eliminada.'); D = await cargarDatos(); dibujar();
       } else if (acc === 'borrar-tipo') {
         const n = D.tipoSub.filter(x => x.tipo === b.dataset.clave).length;
         if (!confirm(`¿Eliminar el tipo «${b.dataset.nombre}»?${n ? ` Se quitan sus ${n} subgrupos asignados.` : ''} Se puede restaurar desde el Historial.`)) return;
@@ -310,6 +338,10 @@
         if (!confirm('¿Eliminar este banner? La imagen subida se borra también; el historial conserva los datos pero no la imagen.')) return;
         const viejo = D.banners.find(x => x.id === Number(b.dataset.id));
         await escribir('banners', 'delete', null, { id: Number(b.dataset.id) }); if (viejo) await delArchivo(viejo.imagen); toast('Banner eliminado.'); D = await cargarDatos(); dibujar();
+      } else if (acc === 'borrar-menu') {
+        const m = D.menu.find(x => x.id === Number(b.dataset.id)), n = D.menu.filter(x => x.padre_id === m.id).length;
+        if (!confirm(`¿Eliminar «${m.etiqueta}»?${n ? ` También se eliminan sus ${n} submenús.` : ''} Se puede restaurar desde el Historial.`)) return;
+        await escribir('menu_items', 'delete', null, { id: m.id }); toast('Eliminado.'); D = await cargarDatos(); dibujar();
       } else if (acc === 'restaurar') {
         await restaurar(Number(b.dataset.id));
       }
@@ -379,16 +411,16 @@
     $('f-cuenta').textContent = `${n} de ${D.subgrupos.length}`;
   }
 
+  const CAT_BASE = ['calzado', 'ropa', 'accesorio', 'deporte', 'otros'];
   function vTipos(d) {
     const porCat = {}; d.subgrupos.forEach(s => { const c = (porCat[s.categoria] = porCat[s.categoria] || { n: 0, ocultos: 0 }); c.n++; if (s.oculto) c.ocultos++; });
-    const cats = tabla(['Categoría', 'Clave', 'Orden', 'En el filtro', { t: 'Subgrupos', d: 1 }, { t: 'Ocultos', d: 1 }],
-      [...d.categorias].sort((a, b) => a.orden - b.orden).map(c => { const pk = { clave: c.clave }; return [entrada(ed('categorias', pk, 'etiqueta', 'text') + ' data-req="1"', c.etiqueta), esc(c.clave), entrada(ed('categorias', pk, 'orden', 'int'), c.orden, 'num'), sw(ed('categorias', pk, 'en_filtro', 'bool'), c.en_filtro), (porCat[c.clave] || { n: 0 }).n, (porCat[c.clave] || { ocultos: 0 }).ocultos]; }));
-    const tipos = tabla(['Tipo', 'Orden', 'Activo', { t: 'Subgrupos', d: 1 }, 'Incluye', ''],
-      [...d.tipos].sort((a, b) => a.orden - b.orden).map(t => { const pk = { clave: t.clave }; const subs = d.tipoSub.filter(x => x.tipo === t.clave).map(x => x.subgrupo); return [entrada(ed('tipos', pk, 'etiqueta', 'text') + ' data-req="1"', t.etiqueta), entrada(ed('tipos', pk, 'orden', 'int'), t.orden, 'num'), sw(ed('tipos', pk, 'activo', 'bool'), t.activo), subs.length, grisSi(subs.map(esc).join(', ')), `<button class="btn btn-ghost btn-sm" data-acc="borrar-tipo" data-clave="${esc(t.clave)}" data-nombre="${esc(t.etiqueta)}">Eliminar</button>`]; }));
+    const cats = tabla(['Categoría', 'Clave', 'Orden', 'En el filtro', { t: 'Subgrupos', d: 1 }, { t: 'Ocultos', d: 1 }, ''],
+      [...d.categorias].sort((a, b) => a.orden - b.orden).map(c => { const pk = { clave: c.clave }; return [entrada(ed('categorias', pk, 'etiqueta', 'text') + ' data-req="1"', c.etiqueta), esc(c.clave), entrada(ed('categorias', pk, 'orden', 'int'), c.orden, 'num'), sw(ed('categorias', pk, 'en_filtro', 'bool'), c.en_filtro), (porCat[c.clave] || { n: 0 }).n, (porCat[c.clave] || { ocultos: 0 }).ocultos, `<button class="btn btn-outline btn-sm" data-cat-subs="${esc(c.clave)}">Subgrupos</button>${CAT_BASE.includes(c.clave) ? '' : ` <button class="btn btn-ghost btn-sm" data-acc="borrar-cat" data-clave="${esc(c.clave)}" data-nombre="${esc(c.etiqueta)}">Eliminar</button>`}`]; }));
+    const tipos = tabla(['Tipo', 'Orden', 'Activo', 'En el filtro', { t: 'Subgrupos', d: 1 }, ''],
+      [...d.tipos].sort((a, b) => a.orden - b.orden).map(t => { const pk = { clave: t.clave }; const subs = d.tipoSub.filter(x => x.tipo === t.clave).map(x => x.subgrupo); return [entrada(ed('tipos', pk, 'etiqueta', 'text') + ' data-req="1"', t.etiqueta), entrada(ed('tipos', pk, 'orden', 'int'), t.orden, 'num'), sw(ed('tipos', pk, 'activo', 'bool'), t.activo), sw(ed('tipos', pk, 'en_filtro', 'bool'), t.en_filtro !== false), subs.length, `<button class="btn btn-outline btn-sm" data-tipo-subs="${esc(t.clave)}">Subgrupos</button> <button class="btn btn-ghost btn-sm" data-acc="borrar-tipo" data-clave="${esc(t.clave)}" data-nombre="${esc(t.etiqueta)}">Eliminar</button>`]; }));
     return `<div class="stack">${cabecera('', 'Tipos y categorías', 'Cómo se agrupan los subgrupos en el catálogo. Los cambios se guardan al instante.')}
-      ${seccion('Categorías', cats, 'Se puede cambiar el nombre, el orden y si aparecen en el filtro. Las categorías en sí son fijas en la web.')}
-      ${seccion('Tipos', tipos, 'Un tipo agrupa subgrupos de cualquier categoría. Los subgrupos de cada tipo se marcan en la pestaña Subgrupos.')}
-      <div class="barra"><input id="nt-nombre" class="input" placeholder="Nuevo tipo (ej.: Playa)" style="max-width:280px"><button class="btn btn-primary" data-acc="alta-tipo">Crear tipo</button></div></div>`;
+      ${seccion('Categorías', `<div class="barra" style="margin-bottom:12px"><input id="nc-nombre" class="input" placeholder="Nueva categoría (ej.: Bolsos)" style="max-width:280px"><button class="btn btn-primary" data-acc="alta-cat">Crear categoría</button></div>${cats}`, 'Se puede cambiar el nombre, el orden y si aparecen en el filtro, y crear categorías nuevas. Las cinco originales no se pueden eliminar (la web las usa por dentro); las que crees sí, cuando no tengan subgrupos.')}
+      ${seccion('Tipos', `<div class="barra" style="margin-bottom:12px"><input id="nt-nombre" class="input" placeholder="Nuevo tipo (ej.: Playa)" style="max-width:280px"><button class="btn btn-primary" data-acc="alta-tipo">Crear tipo</button></div>${tipos}`, 'Un tipo agrupa subgrupos de cualquier categoría (se marcan con su botón «Subgrupos»). «Activo» apaga el tipo por completo; «En el filtro» lo muestra u oculta en el filtro del catálogo: apagado, el tipo solo sirve para el menú.')}</div>`;
   }
 
   function vReglas(d) {
@@ -405,6 +437,308 @@
         <label class="field"><span>Últimos productos a revisar</span><input class="input sm num" type="number" min="1" max="100" data-accion="nuevos" data-campo="pool" value="${nu.pool != null ? nu.pool : ''}"></label></div></div>`, 'Toma los productos de id más alto y reparte con un tope por marca.')}</div>`;
   }
 
+  const SIS = { EU: 'Europea', BR: 'Brasileña' };
+  function vMarcas(d) {
+    const info = Object.fromEntries(d.marcasInfo.map(m => [m.marca.trim().toUpperCase(), m]));
+    const portada = Object.fromEntries(d.marcas.map(m => [m.marca.trim().toUpperCase(), m]));
+    const catEt = mapas(d).catEt;
+    const nombres = [...new Set([...d.marcasApi, ...d.marcasInfo.map(m => m.marca)])].sort((a, b) => a.localeCompare(b));
+    const filas = nombres.map(m => {
+      const i = info[m.trim().toUpperCase()] || {}, p = portada[m.trim().toUpperCase()];
+      const enPortada = !!(p && p.activo);
+      return `<tr data-n="${esc(m.toLowerCase())}" data-s="${i.sistema || ''}" data-l="${i.logo ? 1 : 0}" data-p="${enPortada ? 1 : 0}" data-o="${i.oculta ? 1 : 0}">
+        <td>${i.logo ? `<img class="logo-mini" src="${esc(i.logo)}" alt="" loading="lazy">` : '<span class="logo-mini vacio"></span>'}</td>
+        <td><b>${esc(m)}</b>${i.nombre_visible ? `<br><span class="muted">Se muestra como «${esc(i.nombre_visible)}»</span>` : ''}${d.marcasApi.includes(m) ? '' : '<br>' + insignia('Ya no está en el sistema', 'no')}</td>
+        <td>${i.sistema ? insignia(SIS[i.sistema], 'pri') : grisSi('—')}</td>
+        <td>${i.sistema ? (i.categorias_talle || []).map(c => esc(catEt[c] || c)).join(', ') || grisSi('Ninguna') : grisSi('—')}</td>
+        <td>${enPortada ? insignia('Sí') : grisSi('—')}</td>
+        <td>${i.oculta ? insignia('Desactivada', 'rojo') : insignia('Activa')}</td>
+        <td class="r"><button class="btn btn-outline btn-sm" data-marca-editar="${esc(m)}">Editar</button></td></tr>`;
+    }).join('');
+    return `<div class="stack">${cabecera('', 'Marcas', 'Datos de cada marca: activarla o desactivarla, numeración de talles, y logo y lugar en la portada. Tocá «Editar» para abrir el detalle.')}
+      <div class="barra"><input id="fm-q" class="input" placeholder="Buscar marca…" style="max-width:260px"><select id="fm-sis" class="input" style="max-width:220px"><option value="">Todas</option><option value="-">Sin numeración definida</option><option value="EU">Numeración europea</option><option value="BR">Numeración brasileña</option><option value="logo">Con logo</option><option value="sinlogo">Sin logo</option><option value="portada">En la portada</option><option value="ocultas">Desactivadas</option></select><span id="fm-cuenta" class="muted"></span></div>
+      <div class="tabla"><table><thead><tr><th>Logo</th><th>Marca</th><th>Numeración</th><th>Aplica a</th><th>En portada</th><th>Estado</th><th></th></tr></thead><tbody id="cuerpo-marcas">${filas}</tbody></table></div></div>`;
+  }
+  function filtrarMarcas() {
+    const q = $('fm-q').value.trim().toLowerCase(), f = $('fm-sis').value; let n = 0;
+    const pasa = tr => !f || (f === '-' ? !tr.dataset.s : f === 'logo' ? tr.dataset.l === '1' : f === 'sinlogo' ? tr.dataset.l === '0' : f === 'portada' ? tr.dataset.p === '1' : f === 'ocultas' ? tr.dataset.o === '1' : tr.dataset.s === f);
+    document.querySelectorAll('#cuerpo-marcas tr').forEach(tr => { const ok = (!q || tr.dataset.n.includes(q)) && pasa(tr); tr.classList.toggle('hidden', !ok); if (ok) n++; });
+    const total = document.querySelectorAll('#cuerpo-marcas tr').length;
+    const rs = [...document.querySelectorAll('#cuerpo-marcas tr')];
+    $('fm-cuenta').textContent = `${n} de ${total} · ${rs.filter(t => t.dataset.s).length} con numeración · ${rs.filter(t => t.dataset.l === '1').length} con logo · ${rs.filter(t => t.dataset.p === '1').length} en portada · ${rs.filter(t => t.dataset.o === '1').length} desactivadas`;
+  }
+
+  // ---- Detalle de una marca (ventana) ----
+  let MA = null; // estado de la marca que se está editando
+  function abrirMarca(marca) {
+    const i = D.marcasInfo.find(m => m.marca.trim().toUpperCase() === marca.trim().toUpperCase()) || null;
+    const p = D.marcas.find(m => m.marca.trim().toUpperCase() === marca.trim().toUpperCase()) || null;
+    MA = { marca, info: i, cinta: p, archivo: null, quitarLogo: false };
+    const cats = D.categorias.filter(c => c.clave !== 'otros').sort((a, b) => a.orden - b.orden);
+    const aplica = i ? (i.categorias_talle || []) : ['calzado'];
+    $('modal-cuerpo').innerHTML = `
+      <div class="modal-head"><div><p class="muted" style="font-size:12px">Marca</p><h2 style="font-size:18px">${esc(marca)}</h2></div><button type="button" class="btn btn-ghost btn-icon" data-modal="cerrar" aria-label="Cerrar">✕</button></div>
+      <div class="tabs" role="tablist"><button type="button" class="tab on" data-tab="datos" role="tab">Datos</button><button type="button" class="tab" data-tab="portada" role="tab">Portada</button></div>
+      <div class="modal-body">
+        <div id="tab-datos" class="form">
+          <div class="oculta-box"><label class="fila-sw">${sw('id="ma-activa"', !(i && i.oculta))}<span><b>Marca activa</b><br><span class="muted" style="font-size:12px">Apagada: no se muestran sus productos en la web (catálogo, nuevos ingresos, destacados, búsqueda ni ficha) y se quita de los filtros y de la portada.</span></span></label></div>
+          <div class="grid g2">
+            <label class="field"><span>Numeración de los talles</span><select id="ma-sis" class="input">${opciones([['', 'Sin definir'], ['EU', 'Europea'], ['BR', 'Brasileña']], (i && i.sistema) || '')}</select></label>
+            <div class="field"><span>La numeración aplica a</span><div class="chks" style="padding-top:6px">${cats.map(c => `<label class="chk"><input type="checkbox" name="ma-cat" value="${esc(c.clave)}" ${aplica.includes(c.clave) ? 'checked' : ''}>${esc(c.etiqueta)}</label>`).join('')}</div></div>
+          </div>
+          <label class="field"><span>Nota interna (no se publica)</span><input id="ma-nota" class="input" value="${esc((i && i.nota) || '')}"></label>
+        </div>
+        <div id="tab-portada" class="form hidden">
+          <div class="grid g2">
+            <label class="fila-sw field" style="padding-top:4px">${sw('id="ma-portada"', !!(p && p.activo))}<span style="margin:0;font-size:14px;color:var(--foreground)">Mostrar en la portada («Nuestras marcas»)</span></label>
+            <label class="field"><span>Orden en la portada</span><input id="ma-orden" class="input num" type="number" min="1" max="999" value="${p ? p.orden : Math.max(0, ...D.marcas.map(x => x.orden)) + 1}"></label>
+          </div>
+          <label class="field"><span>Nombre para mostrar en la portada</span><input id="ma-nombre" class="input" value="${esc((i && i.nombre_visible) || '')}" placeholder="${esc(marca)}"><small class="muted">Vacío = se usa el nombre del sistema.</small></label>
+          <div class="ma-logo"><div id="ma-prev" class="ma-prev">${i && i.logo ? `<img src="${esc(i.logo)}" alt="">` : '<span class="muted">Sin logo</span>'}</div>
+            <div><span class="lbl">Logo</span><p class="muted" style="font-size:12px;margin:2px 0 8px">PNG o WebP con fondo transparente, ancho mínimo 150 px, hasta 1 MB. Aparece en «Nuestras marcas» de la portada.</p>
+              <div class="chips"><label class="btn btn-outline btn-sm">Elegir imagen<input id="ma-archivo" type="file" hidden accept="image/webp,image/png,image/jpeg"></label><button type="button" id="ma-quitar" class="btn btn-ghost btn-sm" ${i && i.logo ? '' : 'hidden'}>Quitar logo</button></div></div></div>
+        </div>
+      </div>
+      <div class="modal-pie"><button type="button" class="btn btn-ghost" data-modal="cerrar">Cancelar</button><button type="button" class="btn btn-primary" id="ma-guardar" data-modal="guardar">Guardar</button></div>`;
+    $('modal').classList.remove('hidden');
+    $('ma-archivo').addEventListener('change', e => {
+      const f = e.target.files[0]; if (!f) return; MA.archivo = f; MA.quitarLogo = false;
+      $('ma-prev').innerHTML = `<img src="${URL.createObjectURL(f)}" alt="">`; $('ma-quitar').hidden = false;
+    });
+    $('ma-quitar').addEventListener('click', () => { MA.archivo = null; MA.quitarLogo = true; $('ma-archivo').value = ''; $('ma-prev').innerHTML = '<span class="muted">Sin logo</span>'; $('ma-quitar').hidden = true; });
+  }
+  let TS = null; // tipo cuyos subgrupos se están marcando
+  const cerrarMarca = () => { $('modal').classList.add('hidden'); MA = null; MN = null; if (TS) { TS = null; if (D) dibujar(); } };
+  function abrirTipoSubs(clave) {
+    const t = D.tipos.find(x => x.clave === clave); if (!t) return;
+    TS = clave;
+    const catEt = mapas(D).catEt;
+    const porCat = {};
+    [...D.subgrupos].sort((a, b) => a.nombre.localeCompare(b.nombre)).forEach(s => { (porCat[s.categoria] = porCat[s.categoria] || []).push(s); });
+    const grupos = [...D.categorias].sort((a, b) => a.orden - b.orden).filter(c => porCat[c.clave]).map(c => `<div class="ts-grupo" data-c="${esc(c.clave)}"><p class="ts-cat">${esc(c.etiqueta)}</p><div class="chks">${porCat[c.clave].map(s => `<label class="chk" data-n="${esc(s.nombre.toLowerCase())}"><input type="checkbox" data-accion="tipo-sub" data-tipo="${esc(clave)}" data-sub="${esc(s.nombre)}" ${D.tipoSub.some(x => x.tipo === clave && x.subgrupo === s.nombre) ? 'checked' : ''}>${esc(s.nombre)}${s.oculto ? ' <span class="muted">(oculto)</span>' : ''}</label>`).join('')}</div></div>`).join('');
+    $('modal-cuerpo').innerHTML = `
+      <div class="modal-head"><div><p class="muted" style="font-size:12px">Subgrupos del tipo</p><h2 style="font-size:18px">${esc(t.etiqueta)}</h2></div><button type="button" class="btn btn-ghost btn-icon" data-modal="cerrar" aria-label="Cerrar">✕</button></div>
+      <div class="modal-body"><p class="muted" style="margin-bottom:10px">Marcá los subgrupos que forman este tipo. Cada casilla se guarda al instante.</p>
+        <input id="ts-q" class="input" placeholder="Buscar subgrupo…" style="margin-bottom:12px">
+        <div class="ts-lista">${grupos}</div></div>
+      <div class="modal-pie"><button type="button" class="btn btn-primary" data-modal="cerrar">Listo</button></div>`;
+    $('modal').classList.remove('hidden'); $('ts-q').focus();
+  }
+  // Subgrupos de una categoría: cada subgrupo pertenece a una sola; marcarlo acá lo mueve a esta categoría.
+  function abrirCatSubs(clave) {
+    const c = D.categorias.find(x => x.clave === clave); if (!c) return;
+    TS = 'cat:' + clave;
+    const porCat = {};
+    [...D.subgrupos].sort((a, b) => a.nombre.localeCompare(b.nombre)).forEach(s => { (porCat[s.categoria] = porCat[s.categoria] || []).push(s); });
+    const orden = [clave, ...[...D.categorias].sort((a, b) => a.orden - b.orden).map(x => x.clave).filter(k => k !== clave)];
+    const grupos = orden.filter(k => porCat[k]).map(k => { const cat = D.categorias.find(x => x.clave === k);
+      return `<div class="ts-grupo"><p class="ts-cat">${k === clave ? 'En esta categoría' : 'Ahora en ' + esc(cat ? cat.etiqueta : k)}</p><div class="chks">${porCat[k].map(s => `<label class="chk" data-n="${esc(s.nombre.toLowerCase())}"><input type="checkbox" data-accion="cat-sub" data-cat="${esc(clave)}" data-sub="${esc(s.nombre)}" ${k === clave ? 'checked' : ''}>${esc(s.nombre)}${s.oculto ? ' <span class="muted">(oculto)</span>' : ''}</label>`).join('')}</div></div>`; }).join('');
+    $('modal-cuerpo').innerHTML = `
+      <div class="modal-head"><div><p class="muted" style="font-size:12px">Subgrupos de la categoría</p><h2 style="font-size:18px">${esc(c.etiqueta)}</h2></div><button type="button" class="btn btn-ghost btn-icon" data-modal="cerrar" aria-label="Cerrar">✕</button></div>
+      <div class="modal-body"><p class="muted" style="margin-bottom:10px">Un subgrupo pertenece a una sola categoría. Marcá uno de otra categoría para traerlo acá; para sacarlo de esta, desmarcalo y elegí a cuál pasa. Se guarda al instante.</p>
+        <input id="ts-q" class="input" placeholder="Buscar subgrupo…" style="margin-bottom:12px">
+        <div class="ts-lista">${grupos}</div></div>
+      <div class="modal-pie"><button type="button" class="btn btn-primary" data-modal="cerrar">Listo</button></div>`;
+    $('modal').classList.remove('hidden'); $('ts-q').focus();
+  }
+  async function cambioCatSub(el) {
+    if (!el.checked) {
+      // Un subgrupo siempre tiene categoría: al desmarcarlo se pregunta a cuál pasa.
+      el.checked = true;
+      const label = el.closest('label'); if (label.querySelector('select')) return;
+      const otras = D.categorias.filter(c => c.clave !== el.dataset.cat).sort((a, b) => a.orden - b.orden);
+      const sel = document.createElement('select'); sel.className = 'input sm'; sel.style.cssText = 'margin-left:6px;max-width:150px';
+      sel.innerHTML = '<option value="">Pasar a…</option>' + otras.map(c => `<option value="${esc(c.clave)}">${esc(c.etiqueta)}</option>`).join('');
+      sel.addEventListener('click', ev => ev.preventDefault());
+      sel.addEventListener('change', async ev => {
+        ev.stopPropagation();
+        if (!sel.value) return;
+        try {
+          await escribir('subgrupos', 'update', { categoria: sel.value }, { nombre: el.dataset.sub });
+          const s = D.subgrupos.find(x => x.nombre === el.dataset.sub); if (s) s.categoria = sel.value;
+          toast('Movido a ' + sel.options[sel.selectedIndex].text + '.');
+          abrirCatSubs(el.dataset.cat);
+        } catch (e) { toast(msg(e), true); sel.value = ''; }
+      });
+      label.appendChild(sel); sel.focus();
+      return;
+    }
+    try {
+      await escribir('subgrupos', 'update', { categoria: el.dataset.cat }, { nombre: el.dataset.sub });
+      const s = D.subgrupos.find(x => x.nombre === el.dataset.sub); if (s) s.categoria = el.dataset.cat;
+      toast('Movido.');
+    } catch (e) { el.checked = false; toast(msg(e), true); }
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-tipo-subs]'), c = e.target.closest('[data-cat-subs]');
+    if (b && D) abrirTipoSubs(b.dataset.tipoSubs); else if (c && D) abrirCatSubs(c.dataset.catSubs);
+  });
+  document.addEventListener('change', e => {
+    const el = e.target; if (!D || !el.closest('#modal')) return;
+    if (el.dataset.accion === 'tipo-sub') cambioTipoSub(el); else if (el.dataset.accion === 'cat-sub') cambioCatSub(el);
+  });
+  document.addEventListener('input', e => {
+    if (e.target.id !== 'ts-q') return;
+    const q = e.target.value.trim().toLowerCase();
+    document.querySelectorAll('.ts-lista .chk').forEach(l => { l.hidden = !!q && !l.dataset.n.includes(q); });
+    document.querySelectorAll('.ts-grupo').forEach(g => { g.hidden = ![...g.querySelectorAll('.chk')].some(l => !l.hidden); });
+  });
+  async function guardarMarca() {
+    const btn = $('ma-guardar'); btn.disabled = true;
+    try {
+      const marca = MA.marca, i = MA.info, p = MA.cinta;
+      let logo = i ? i.logo : null, viejo = null;
+      if (MA.archivo) { viejo = logo; logo = await subirImagen(MA.archivo, CFG_LOGO); }
+      else if (MA.quitarLogo) { viejo = logo; logo = null; }
+      const sis = $('ma-sis').value || null;
+      const cats = [...document.querySelectorAll('[name=ma-cat]:checked')].map(x => x.value);
+      if (sis && !cats.length) throw new Error('Elegí al menos una categoría a la que aplique la numeración.');
+      await escribir('marcas', 'upsert', { marca, oculta: !$('ma-activa').checked, sistema: sis, categorias_talle: cats, logo, nombre_visible: $('ma-nombre').value.trim() || null, nota: $('ma-nota').value.trim() || null });
+      if (viejo && viejo !== logo) await delArchivo(viejo);
+      const quiere = $('ma-portada').checked, orden = parseInt($('ma-orden').value, 10);
+      if (quiere && !(orden >= 1)) throw new Error('Escribí el orden de la portada (número desde 1).');
+      if (p) { if (p.activo !== quiere || (quiere && p.orden !== orden)) await escribir('marcas_cinta', 'update', { activo: quiere, orden: quiere ? orden : p.orden }, { marca: p.marca }); }
+      else if (quiere) await escribir('marcas_cinta', 'insert', { marca, orden, activo: true });
+      toast('Marca guardada.'); cerrarMarca(); D = await cargarDatos(); dibujar();
+    } catch (e) { toast(msg(e), true); btn.disabled = false; }
+  }
+  $('modal').addEventListener('click', e => {
+    const tab = e.target.closest('[data-tab]');
+    if (tab) { document.querySelectorAll('#modal .tab').forEach(t => t.classList.toggle('on', t === tab)); ['datos', 'portada'].forEach(k => $('tab-' + k).classList.toggle('hidden', k !== tab.dataset.tab)); }
+    else if (e.target.id === 'modal' || e.target.closest('[data-modal=cerrar]')) cerrarMarca();
+    else if (e.target.closest('[data-modal=guardar]')) (MN ? guardarMenu() : guardarMarca());
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && (MA || MN)) cerrarMarca(); });
+  document.addEventListener('click', e => { const b = e.target.closest('[data-marca-editar]'); if (b && D) abrirMarca(b.dataset.marcaEditar); });
+
+  // ---- Menú principal del sitio ----
+  const GENEROS = [['FEMENINO', 'Femenino'], ['MASCULINO', 'Masculino'], ['UNISEX', 'Unisex'], ['INFANTIL', 'Infantil y junior (todos)'], ['INFANTIL FEMENINO', 'Infantil femenino'], ['INFANTIL MASCULINO', 'Infantil masculino'], ['INFANTIL UNISEX', 'Infantil unisex'], ['JUNIOR FEMENINO', 'Junior femenino'], ['JUNIOR MASCULINO', 'Junior masculino'], ['JUNIOR UNISEX', 'Junior unisex']];
+  const ORDENES = [['', 'Más vendidos (por defecto)'], ['nuevos', 'Nuevos ingresos'], ['precio_asc', 'Precio: menor a mayor'], ['precio_desc', 'Precio: mayor a menor']];
+  const hijosDe = (d, id) => d.menu.filter(m => m.padre_id === id).sort((a, b) => a.orden - b.orden || a.id - b.id);
+  const resumenFiltro = (m, d) => {
+    if (m.enlace) return `Enlace: ${esc(m.enlace)}`;
+    const et = Object.fromEntries(d.categorias.map(c => [c.clave, c.etiqueta])), te = Object.fromEntries(d.tipos.map(t => [t.clave, t.etiqueta]));
+    const partes = [];
+    if ((m.cats || []).length) partes.push('Categoría: ' + m.cats.map(c => et[c] || c).join(', '));
+    if ((m.tipos || []).length) partes.push('Tipo: ' + m.tipos.map(t => te[t] || t).join(', '));
+    if ((m.grupos || []).length) partes.push('Género: ' + m.grupos.map(g => (GENEROS.find(x => x[0] === g) || [0, g])[1]).join(', '));
+    if (m.marca) partes.push('Marca: ' + m.marca);
+    if (m.ord) partes.push('Orden: ' + (ORDENES.find(o => o[0] === m.ord) || [0, m.ord])[1]);
+    return partes.length ? esc(partes.join(' · ')) : 'Todo el catálogo';
+  };
+  function filaMenu(m, d, nivel, pos, total) {
+    const pk = { id: m.id };
+    return `<div class="menu-fila ${nivel ? 'sub' : ''}" ${nivel ? `data-mid="${m.id}"` : ''}>
+      <span class="arrastre" data-id="${m.id}" title="Arrastrá para ordenar" aria-label="Arrastrar para ordenar"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg></span>
+      <div class="menu-info"><b>${esc(m.etiqueta)}</b><span class="muted">${resumenFiltro(m, d)}</span></div>
+      <div class="menu-acc">
+        ${sw(ed('menu_items', pk, 'activo', 'bool'), m.activo)}
+        ${nivel ? '' : `<button class="btn btn-outline btn-sm" data-menu-nuevo="${m.id}">+ Submenú</button>`}
+        <button class="btn btn-outline btn-sm" data-menu-editar="${m.id}">Editar</button>
+        <button class="btn btn-ghost btn-sm" data-acc="borrar-menu" data-id="${m.id}">Eliminar</button>
+      </div></div>`;
+  }
+  function vMenu(d) {
+    const tops = hijosDe(d, null);
+    const html = tops.map((t, i) => {
+      const hs = hijosDe(d, t.id);
+      return `<div class="card menu-bloque" data-mid="${t.id}">${filaMenu(t, d, 0, i, tops.length)}${hs.length ? `<div class="menu-hijos">${hs.map((h, j) => filaMenu(h, d, 1, j, hs.length)).join('')}</div>` : ''}</div>`;
+    }).join('');
+    return `<div class="stack">${cabecera('', 'Menú del sitio', 'Los botones de la barra principal y los submenús que se despliegan al pasar el mouse. Cada uno lleva a un catálogo filtrado o a un enlace. Los cambios se ven en la web en unos minutos.')}
+      <div class="barra"><button class="btn btn-primary" data-menu-nuevo="0">+ Agregar botón</button><span class="muted">${tops.length} botones · ${d.menu.length - tops.length} submenús</span></div>
+      ${html || '<p class="vacio">No hay botones: la web usa el menú de respaldo (Femenino, Masculino, Infantil, Deportes).</p>'}</div>`;
+  }
+
+  let MN = null; // botón o submenú que se está creando/editando
+  function abrirMenu(id, padreId) {
+    const m = id ? D.menu.find(x => x.id === id) : null;
+    MN = { id, padre: m ? m.padre_id : padreId };
+    const padre = MN.padre ? D.menu.find(x => x.id === MN.padre) : null;
+    const v = m || { etiqueta: '', activo: true, enlace: null, cats: [], tipos: [], grupos: [], marca: null, ord: null };
+    const marcas = [...new Set(D.marcasApi)].filter(x => !/MUESTRA|\.MP$/i.test(x)).sort((a, b) => a.localeCompare(b));
+    const chk = (name, val, txt, on) => `<label class="chk"><input type="checkbox" name="${name}" value="${esc(val)}" ${on ? 'checked' : ''}>${esc(txt)}</label>`;
+    $('modal-cuerpo').innerHTML = `
+      <div class="modal-head"><div><p class="muted" style="font-size:12px">${padre ? `Submenú de «${esc(padre.etiqueta)}»` : 'Botón del menú principal'}</p><h2 style="font-size:18px">${m ? esc(m.etiqueta) : (padre ? 'Nuevo submenú' : 'Nuevo botón')}</h2></div><button type="button" class="btn btn-ghost btn-icon" data-modal="cerrar" aria-label="Cerrar">✕</button></div>
+      <div class="modal-body"><div class="form">
+        <div class="grid g2">
+          <label class="field"><span>Nombre del ${padre ? 'submenú' : 'botón'}</span><input id="mn-nombre" class="input" value="${esc(v.etiqueta)}" maxlength="40" placeholder="Ej.: Zapatillas"></label>
+          <label class="field"><span>Al hacer clic lleva a</span><select id="mn-destino" class="input">${opciones([['filtro', 'Catálogo filtrado'], ['enlace', 'Un enlace propio']], v.enlace ? 'enlace' : 'filtro')}</select></label>
+        </div>
+        <div id="mn-filtro" class="form ${v.enlace ? 'hidden' : ''}">
+          <p class="muted" style="font-size:12px">Elegí qué productos se muestran. Lo que no marques no filtra. Dentro de un mismo grupo se suman (por ejemplo Femenino y Unisex).</p>
+          <div class="field"><span>Categoría</span><div class="chks">${D.categorias.filter(c => c.en_filtro).sort((a, b) => a.orden - b.orden).map(c => chk('mn-cat', c.clave, c.etiqueta, v.cats.includes(c.clave))).join('')}</div></div>
+          <div class="field"><span>Tipo</span><div class="chks">${[...D.tipos].filter(t => t.activo).sort((a, b) => a.orden - b.orden).map(t => chk('mn-tipo', t.clave, t.etiqueta, v.tipos.includes(t.clave))).join('')}</div></div>
+          <div class="field"><span>Género / edad</span><div class="chks">${GENEROS.map(([k, t]) => chk('mn-gen', k, t, v.grupos.includes(k))).join('')}</div></div>
+          <div class="grid g2">
+            <label class="field"><span>Marca</span><select id="mn-marca" class="input"><option value="">Todas</option>${opciones(marcas.map(x => [x, x]), v.marca || '')}</select></label>
+            <label class="field"><span>Orden</span><select id="mn-ord" class="input">${opciones(ORDENES, v.ord || '')}</select></label>
+          </div>
+        </div>
+        <label id="mn-enlace-box" class="field ${v.enlace ? '' : 'hidden'}"><span>Enlace</span><input id="mn-enlace" class="input" value="${esc(v.enlace || '')}" placeholder="empresa  ·  catalogo.html?marca=TOPPER  ·  https://…"><small class="muted">Una página del sitio o una dirección que empiece con https://</small></label>
+        <p class="muted" style="font-size:12px">Enlace resultante: <b id="mn-prev" style="color:var(--foreground);word-break:break-all"></b></p>
+        <label class="fila-sw field">${sw('id="mn-activo"', v.activo)}<span style="margin:0;font-size:14px;color:var(--foreground)">Visible en el menú</span></label>
+      </div></div>
+      <div class="modal-pie"><button type="button" class="btn btn-ghost" data-modal="cerrar">Cancelar</button><button type="button" class="btn btn-primary" id="mn-guardar" data-modal="guardar">Guardar</button></div>`;
+    $('modal').classList.remove('hidden'); $('mn-nombre').focus();
+    const leer = () => ({
+      enlace: $('mn-destino').value === 'enlace' ? $('mn-enlace').value.trim() : null,
+      cats: [...document.querySelectorAll('[name=mn-cat]:checked')].map(x => x.value), tipos: [...document.querySelectorAll('[name=mn-tipo]:checked')].map(x => x.value),
+      grupos: [...document.querySelectorAll('[name=mn-gen]:checked')].map(x => x.value), marca: $('mn-marca').value || null, ord: $('mn-ord').value || null,
+    });
+    const prev = () => { const x = leer(); $('mn-prev').textContent = x.enlace !== null && x.enlace !== '' && !enlaceSeguro(x.enlace) ? '(enlace no válido)' : menuHref(x); };
+    $('mn-destino').addEventListener('change', () => { const e = $('mn-destino').value === 'enlace'; $('mn-filtro').classList.toggle('hidden', e); $('mn-enlace-box').classList.toggle('hidden', !e); prev(); });
+    $('modal-cuerpo').addEventListener('input', prev); $('modal-cuerpo').addEventListener('change', prev); prev();
+    MN.leer = leer;
+  }
+  async function guardarMenu() {
+    const btn = $('mn-guardar'); btn.disabled = true;
+    try {
+      const nombre = $('mn-nombre').value.trim(); if (!nombre) throw new Error('Escribí el nombre.');
+      const f = MN.leer();
+      if ($('mn-destino').value === 'enlace') { if (!f.enlace) throw new Error('Escribí el enlace.'); if (!enlaceSeguro(f.enlace)) throw new Error('El enlace no es válido: usá una página del sitio o una dirección https://.'); }
+      const valores = { etiqueta: nombre, activo: $('mn-activo').checked, enlace: f.enlace, cats: f.cats, tipos: f.tipos, grupos: f.grupos, marca: f.marca, ord: f.ord };
+      if (MN.id) await escribir('menu_items', 'update', valores, { id: MN.id });
+      else await escribir('menu_items', 'insert', { ...valores, padre_id: MN.padre || null, orden: Math.max(0, ...D.menu.filter(x => (x.padre_id || null) === (MN.padre || null)).map(x => x.orden)) + 1 });
+      toast('Guardado.'); cerrarMarca(); D = await cargarDatos(); dibujar();
+    } catch (e) { toast(msg(e), true); btn.disabled = false; }
+  }
+  document.addEventListener('click', e => {
+    const n = e.target.closest('[data-menu-nuevo]'), ed2 = e.target.closest('[data-menu-editar]');
+    if (n && D) abrirMenu(null, Number(n.dataset.menuNuevo) || null);
+    else if (ed2 && D) abrirMenu(Number(ed2.dataset.menuEditar), null);
+  });
+  // Ordenar arrastrando el asa: los botones entre sí y los submenús dentro de su botón.
+  document.addEventListener('pointerdown', e => {
+    const h = e.target.closest('.arrastre'); if (!h || !D || e.button > 0) return;
+    const m = D.menu.find(x => x.id === Number(h.dataset.id)); if (!m) return;
+    e.preventDefault();
+    const unidad = m.padre_id ? h.closest('.menu-fila') : h.closest('.menu-bloque'), cont = unidad.parentElement;
+    const hermanos = () => [...cont.children].filter(el => el.dataset.mid);
+    const antes = hermanos().map(el => el.dataset.mid).join();
+    unidad.classList.add('arrastrando'); document.body.classList.add('arrastrando-menu');
+    const mover = ev => {
+      const otros = hermanos().filter(el => el !== unidad);
+      const ref = otros.find(el => { const r = el.getBoundingClientRect(); return ev.clientY < r.top + r.height / 2; }) || null;
+      if (ref ? unidad.nextElementSibling !== ref : unidad !== otros[otros.length - 1]) cont.insertBefore(unidad, ref);
+      if (ev.clientY < 70) window.scrollBy(0, -14); else if (ev.clientY > innerHeight - 70) window.scrollBy(0, 14);
+    };
+    const fin = async ev => {
+      window.removeEventListener('pointermove', mover); window.removeEventListener('pointerup', fin); window.removeEventListener('pointercancel', fin); window.removeEventListener('blur', fin);
+      unidad.classList.remove('arrastrando'); document.body.classList.remove('arrastrando-menu');
+      const ids = hermanos().map(el => Number(el.dataset.mid));
+      if (ev.type === 'pointercancel' || ev.type === 'blur' || ids.join() === antes) { if (ids.join() !== antes) { D = await cargarDatos(); dibujar(); } return; }
+      try {
+        for (let k = 0; k < ids.length; k++) {
+          const it = D.menu.find(x => x.id === ids[k]);
+          if (it.orden !== k + 1) await escribir('menu_items', 'update', { orden: k + 1 }, { id: ids[k] });
+        }
+        toast('Orden guardado.');
+      } catch (err) { toast('No se pudo guardar el orden: ' + (err.message || err), true); }
+      D = await cargarDatos(); dibujar();
+    };
+    window.addEventListener('pointermove', mover); window.addEventListener('pointerup', fin); window.addEventListener('pointercancel', fin); window.addEventListener('blur', fin);
+  });
+
   function vContacto(d) {
     const { cfg } = mapas(d);
     const wa = (cfg.whatsapp && cfg.whatsapp.numero) || '', tel = (cfg.telefono && cfg.telefono.texto) || '';
@@ -415,21 +749,22 @@
       <p class="muted" style="font-size:12px">Los textos de los mensajes de WhatsApp siguen definidos en la web.</p></div>`;
   }
 
-  const MAX_IMG = 3 * 1024 * 1024;
+  const CFG_BANNER = { bucket: 'banners', max: 3 * 1024 * 1024, minAncho: 1200, ratio: [1.8, 3.3], pista: 'Usá al menos 1200 px; ideal 1920×750.', nombre: 'La imagen' };
+  const CFG_LOGO = { bucket: 'marcas', max: 1024 * 1024, minAncho: 150, ratio: [0.3, 6], pista: 'Usá al menos 150 px de ancho.', nombre: 'El logo' };
   const urlImg = u => (/^https?:|^\//.test(u) ? u : '/' + u);
-  const delArchivo = async url => { const m = /\/object\/public\/banners\/(.+)$/.exec(url || ''); if (m) await sb.storage.from('banners').remove([decodeURIComponent(m[1])]); };
-  // Valida (tipo, peso, proporción) y sube al bucket público; devuelve la URL.
-  async function subirImagen(file) {
+  const delArchivo = async url => { const m = /\/object\/public\/(banners|marcas)\/(.+)$/.exec(url || ''); if (m) await sb.storage.from(m[1]).remove([decodeURIComponent(m[2])]); };
+  // Valida (tipo, peso, medidas) y sube al bucket público; devuelve la URL.
+  async function subirImagen(file, cfg = CFG_BANNER) {
     if (!/^image\/(webp|png|jpeg)$/.test(file.type)) throw new Error('Usá una imagen WebP, PNG o JPG.');
-    if (file.size > MAX_IMG) throw new Error('La imagen pesa más de 3 MB. Comprimila (WebP) y probá de nuevo.');
+    if (file.size > cfg.max) throw new Error(`${cfg.nombre} pesa más de ${Math.round(cfg.max / 1048576)} MB. Comprimila y probá de nuevo.`);
     const dim = await new Promise((ok, no) => { const i = new Image(), u = URL.createObjectURL(file); i.onload = () => { URL.revokeObjectURL(u); ok([i.naturalWidth, i.naturalHeight]); }; i.onerror = () => no(new Error('No se pudo leer la imagen.')); i.src = u; });
-    if (dim[0] < 1200) throw new Error(`La imagen es muy chica (${dim[0]} px de ancho). Usá al menos 1200 px; ideal 1920×750.`);
-    const ratio = dim[0] / dim[1]; if (ratio < 1.8 || ratio > 3.3) throw new Error(`La proporción no sirve (${dim[0]}×${dim[1]}). Tiene que ser apaisada, ideal 1920×750.`);
+    if (dim[0] < cfg.minAncho) throw new Error(`${cfg.nombre} es muy chico (${dim[0]} px de ancho). ${cfg.pista}`);
+    const ratio = dim[0] / dim[1]; if (ratio < cfg.ratio[0] || ratio > cfg.ratio[1]) throw new Error(`La proporción no sirve (${dim[0]}×${dim[1]}). ${cfg.pista}`);
     const ext = file.type === 'image/png' ? 'png' : file.type === 'image/jpeg' ? 'jpg' : 'webp';
     const ruta = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
-    const r = await sb.storage.from('banners').upload(ruta, file, { contentType: file.type, cacheControl: '31536000', upsert: false });
+    const r = await sb.storage.from(cfg.bucket).upload(ruta, file, { contentType: file.type, cacheControl: '31536000', upsert: false });
     if (r.error) throw r.error;
-    return sb.storage.from('banners').getPublicUrl(ruta).data.publicUrl;
+    return sb.storage.from(cfg.bucket).getPublicUrl(ruta).data.publicUrl;
   }
 
   function vPortada(d) {

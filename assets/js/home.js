@@ -3,7 +3,7 @@ configLista.then(function () {
   // Marcas destacadas (de la web actual). Ajustar a mano; al hacer clic filtran el catálogo.
   const MARCAS_BASE = ['TOPPER', 'KELME', 'LIVE UP', 'ONEPRO', 'PATACHOCA', 'FREE WAY', 'PETITE JOLIE', 'MITCHELL & NESS', 'VITORIA', 'WORLD COLOR', 'MININAS', 'MOLTEN', 'RAINHA', 'RAMARIM', 'DANNA LU', 'STREET STAR', 'KGERON', 'PCH'];
 
-  const MARCAS = CONFIG.marcas || MARCAS_BASE;
+  const MARCAS = (CONFIG.marcas || MARCAS_BASE).filter(m => !marcaOculta(m));
   $('cta-wa').href = waUrl('Hola La Costa, quiero abrir una cuenta mayorista.');
 
   // Banners de la portada. Agregar más imágenes (idealmente 1920x750) a assets/img/banners/ y sumarlas acá.
@@ -28,10 +28,11 @@ configLista.then(function () {
   })();
 
   const marcaLink = m => `catalogo.html?marca=${encodeURIComponent(m)}`;
-  const cinta = MARCAS.map(m => `<a href="${marcaLink(m)}" class="hover:text-brand transition-colors whitespace-nowrap">${esc(m)}</a>`).join('');
+  const nombreDe = nombreMarca;
+  const cinta = MARCAS.map(m => `<a href="${marcaLink(m)}" class="hover:text-brand transition-colors whitespace-nowrap">${esc(nombreDe(m))}</a>`).join('');
   $('cinta').innerHTML = cinta + cinta; // duplicado para el bucle continuo
   $('cinta').querySelectorAll('a').forEach((a, i) => { if (i >= MARCAS.length) { a.tabIndex = -1; a.setAttribute('aria-hidden', 'true'); } });
-  $('marcas-grid').innerHTML = MARCAS.map(m => `<a href="${marcaLink(m)}" class="card-lift bg-white border border-line rounded-2xl py-6 px-3 text-center font-black uppercase tracking-wide text-sm text-ink hover:text-brand">${esc(m)}</a>`).join('');
+  $('marcas-grid').innerHTML = MARCAS.map(tarjetaMarca).join('');
 
   // Nuevos ingresos: los ids más altos primero, con un máximo de 2 tarjetas por marca para que no domine una sola.
   const POR_MARCA = CONFIG.nuevos.por_marca, TOTAL_NUEVOS = CONFIG.nuevos.total;
