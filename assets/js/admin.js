@@ -261,6 +261,13 @@
         const t = el.value.trim(); if (t.length < 6) throw new Error('Escribí el teléfono.');
         await guardarConfig('telefono', { texto: t });
       }
+      else if (a === 'dest-por') {
+        const v = parseInt(el.value, 10); if (!(v >= 1 && v <= 6)) throw new Error('Escribí un número entre 1 y 6.');
+        const cur = Object.assign({}, mapas(D).cfg.destacados); cur.por_marca = v; await guardarConfig('destacados', cur);
+      } else if (a === 'dest-marcas') {
+        const lista = [...new Set(el.value.split(/[,\n]/).map(s => s.trim().toUpperCase()).filter(Boolean))];
+        const cur = Object.assign({}, mapas(D).cfg.destacados); cur.marcas = lista; await guardarConfig('destacados', cur); el.value = lista.join(', ');
+      }
       else if (a === 'nuevos') {
         const v = parseInt(el.value, 10); if (!(v >= 1 && v <= 100)) throw new Error('Escribí un número entre 1 y 100.');
         const cur = Object.assign({}, mapas(D).cfg.nuevos); cur[el.dataset.campo] = v; await guardarConfig('nuevos', cur);
@@ -442,7 +449,10 @@
       ${seccion('Nuevos ingresos (portada)', `<div class="card card-p"><div class="grid g3">
         <label class="field"><span>Tarjetas a mostrar</span><input class="input sm num" type="number" min="1" max="100" data-accion="nuevos" data-campo="total" value="${nu.total != null ? nu.total : ''}"></label>
         <label class="field"><span>Máximo por marca</span><input class="input sm num" type="number" min="1" max="100" data-accion="nuevos" data-campo="por_marca" value="${nu.por_marca != null ? nu.por_marca : ''}"></label>
-        <label class="field"><span>Últimos productos a revisar</span><input class="input sm num" type="number" min="1" max="100" data-accion="nuevos" data-campo="pool" value="${nu.pool != null ? nu.pool : ''}"></label></div></div>`, 'Toma los productos de id más alto y reparte con un tope por marca.')}</div>`;
+        <label class="field"><span>Últimos productos a revisar</span><input class="input sm num" type="number" min="1" max="100" data-accion="nuevos" data-campo="pool" value="${nu.pool != null ? nu.pool : ''}"></label></div></div>`, 'Toma los productos de id más alto y reparte con un tope por marca.')}
+      ${seccion('Más destacados (portada)', `<div class="card card-p"><div class="grid g3">
+        <label class="field" style="grid-column:span 2"><span>Marcas (separadas por coma)</span><input class="input" data-accion="dest-marcas" value="${esc(((cfg.destacados || {}).marcas || []).join(', '))}" placeholder="VIA MARTE, RAMARIM, FREE WAY, FERRACINI"><small class="muted">Tal como figuran en el catálogo. Vacío = los más vendidos en general.</small></label>
+        <label class="field"><span>Productos por marca</span><input class="input sm num" type="number" min="1" max="6" data-accion="dest-por" value="${(cfg.destacados || {}).por_marca != null ? cfg.destacados.por_marca : ''}"></label></div></div>`, 'De cada marca se eligen al azar productos distintos entre sus más vendidos; cambian en cada visita.')}</div>`;
   }
 
   const SIS = { EU: 'Europea', BR: 'Brasileña' };

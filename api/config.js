@@ -24,6 +24,7 @@ module.exports = async function handler(req, res) {
       stock_minimo: Object.fromEntries(stockMin.map(s => [s.clave, s.minimo])),
       ocultar_sin_foto: cfg.ocultar_sin_foto !== false,
       nuevos: cfg.nuevos || null,
+      destacados: cfg.destacados || null,
       banners: banners.filter(b => b.activo && (!b.desde || b.desde <= hoy) && (!b.hasta || b.hasta >= hoy)).sort((a, b) => a.orden - b.orden)
         .map(b => ({ imagen: b.imagen, alt: b.alt, href: b.href })),
       talles_marca: Object.fromEntries(marcasInfo.filter(m => m.sistema).map(m => [m.marca.trim().toUpperCase(), { sistema: m.sistema, cats: m.categorias_talle || [] }])),

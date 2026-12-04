@@ -132,3 +132,6 @@ Cada fase se puede subir sola y no rompe la anterior.
 - **Pendiente:** vista previa del efecto de un cambio y, si se quiere, mensajes de WhatsApp editables.
 - **Catálogo sin filas incompletas:** al quitar colores sin foto o sin stock, una página podía terminar con una fila a medias antes de «Ver más productos». `catalogo.js` mantiene una reserva: trae de más, muestra solo filas completas según las columnas del momento (2, 3 o 4) y deja el resto para el siguiente «Ver más». Solo al final del catálogo puede quedar una fila incompleta. En la portada, «Nuevos ingresos» y «Destacados» también muestran filas completas (completan con los siguientes productos o recortan la última fila).
 - **Orden de la portada:** banner, categorías, nuevos ingresos, destacados (fondo gris), nuestras marcas, por qué La Costa (fondo gris, tarjetas blancas) y cierre. Los fondos alternan blanco y gris.
+
+## Más destacados (portada)
+Config `destacados` en la tabla `config` ({marcas:[...], por_marca}). La portada elige al azar, en cada visita, N productos distintos por marca entre sus 30 más vendidos y los intercala. Editable en Admin > Reglas > "Más destacados". Marcas vacías = más vendidos en general.

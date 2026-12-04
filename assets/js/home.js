@@ -55,10 +55,25 @@ configLista.then(function () {
 
   // Productos reales desde la API (orden: más vendidos)
   $('destacados').innerHTML = skeletons(8);
-  pagina({ size: 12 }).then(r => {
-    const items = r.items.filter(p => p.imagen);
-    const dest = filasCompletas(porColor(items).slice(0, 8), columnas('destacados'));
-    $('destacados').innerHTML = (dest.length ? dest : items).map(cardApi).join('');
+  // Por cada marca configurada se eligen al azar (distinto en cada visita) N productos distintos entre sus ~30 más vendidos.
+  const DEST = CONFIG.destacados, azar = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const marcasDest = (DEST.marcas || []).filter(m => !marcaOculta(m));
+  (marcasDest.length
+    ? Promise.all(marcasDest.map(m => pagina({ size: 30, marca: m }).then(r => {
+        const vistos = new Set(), out = [];
+        for (const t of azar(porColor(r.items))) { if (vistos.has(t.id)) continue; vistos.add(t.id); out.push(t); if (out.length >= DEST.por_marca) break; }
+        return out;
+      }).catch(() => []))).then(ls => {
+        // Se intercalan las marcas (una de cada una por vuelta) para que no queden agrupadas.
+        const sel = [], max = Math.max(0, ...ls.map(l => l.length));
+        for (let i = 0; i < max; i++) ls.forEach(l => { if (l[i]) sel.push(l[i]); });
+        return sel;
+      })
+    : pagina({ size: 12 }).then(r => porColor(r.items.filter(p => p.imagen)).slice(0, 8))
+  ).then(sel => {
+    const dest = filasCompletas(sel, columnas('destacados'));
+    if (!sel.length) throw new Error('vacio');
+    $('destacados').innerHTML = dest.map(cardApi).join('');
   }).catch(() => {
     $('destacados').innerHTML = '';
     $('destacados-err').classList.remove('hidden');

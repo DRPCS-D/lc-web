@@ -54,7 +54,7 @@ function armarMenu(items) {
   return tops.map(t => ({ etiqueta: t.etiqueta, href: menuHref(t), hijos: items.filter(h => h.padre_id === t.id).map(h => ({ etiqueta: h.etiqueta, href: menuHref(h) })) }));
 }
 // ---- Configuración desde la base (api/config.js). Los valores de arriba son el respaldo si no responde. ----
-const CONFIG = { subCat: {}, stockMinimo: { calzado: 6, '*': 4 }, ocultarSinFoto: true, nuevos: { total: 8, por_marca: 2, pool: 100 }, banners: null, marcas: null, tallesMarca: {}, marcasInfo: {}, marcasOcultas: [], menu: null };
+const CONFIG = { subCat: {}, stockMinimo: { calzado: 6, '*': 4 }, ocultarSinFoto: true, nuevos: { total: 8, por_marca: 2, pool: 100 }, destacados: { marcas: ['VIA MARTE', 'RAMARIM', 'FREE WAY', 'FERRACINI'], por_marca: 2 }, banners: null, marcas: null, tallesMarca: {}, marcasInfo: {}, marcasOcultas: [], menu: null };
 function aplicarConfig(c) {
   if (Array.isArray(c.categorias) && c.categorias.length) {
     Object.keys(CATEGORIAS).forEach(k => delete CATEGORIAS[k]);
@@ -72,6 +72,7 @@ function aplicarConfig(c) {
   if (c.stock_minimo && Object.keys(c.stock_minimo).length) CONFIG.stockMinimo = c.stock_minimo;
   if (typeof c.ocultar_sin_foto === 'boolean') CONFIG.ocultarSinFoto = c.ocultar_sin_foto;
   if (c.nuevos) CONFIG.nuevos = { ...CONFIG.nuevos, ...c.nuevos };
+  if (c.destacados) CONFIG.destacados = { ...CONFIG.destacados, ...c.destacados };
   if (Array.isArray(c.banners) && c.banners.length) CONFIG.banners = c.banners;
   if (Array.isArray(c.marcas) && c.marcas.length) CONFIG.marcas = c.marcas;
   if (c.talles_marca) CONFIG.tallesMarca = c.talles_marca;
