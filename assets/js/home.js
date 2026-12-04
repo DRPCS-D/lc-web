@@ -36,13 +36,19 @@ configLista.then(function () {
 
   // Nuevos ingresos: los ids más altos primero, con un máximo de 2 tarjetas por marca para que no domine una sola.
   const POR_MARCA = CONFIG.nuevos.por_marca, TOTAL_NUEVOS = CONFIG.nuevos.total;
+  // Tarjetas por fila de una grilla (2 o 4): se muestran filas completas.
+  const columnas = id => Math.max(1, getComputedStyle($(id)).gridTemplateColumns.split(' ').filter(Boolean).length);
+  const filasCompletas = (lista, cols) => lista.length > cols ? lista.slice(0, lista.length - (lista.length % cols)) : lista;
   $('nuevos').innerHTML = skeletons(TOTAL_NUEVOS);
   pagina({ size: Math.min(100, CONFIG.nuevos.pool), orden: 'nuevos' }).then(r => {
-    const cuenta = {}, sel = [];
-    for (const t of porColor(r.items)) {
+    const cuenta = {}, sel = [], todas = porColor(r.items), cols = columnas('nuevos');
+    for (const t of todas) {
       if ((cuenta[t.marca] = (cuenta[t.marca] || 0) + 1) > POR_MARCA) continue;
       sel.push(t); if (sel.length >= TOTAL_NUEVOS) break;
     }
+    // Si la última fila quedó a medias, se completa con los siguientes (aunque pasen el tope por marca) y, si no alcanzan, se recorta.
+    for (const t of todas) { if (sel.length % cols === 0 || sel.length >= TOTAL_NUEVOS) break; if (!sel.includes(t)) sel.push(t); }
+    sel.splice(0, sel.length, ...filasCompletas(sel, cols));
     if (!sel.length) return $('nuevos-sec').classList.add('hidden');
     $('nuevos').innerHTML = sel.map(cardApi).join('');
   }).catch(() => $('nuevos-sec').classList.add('hidden'));
@@ -51,7 +57,7 @@ configLista.then(function () {
   $('destacados').innerHTML = skeletons(8);
   pagina({ size: 12 }).then(r => {
     const items = r.items.filter(p => p.imagen);
-    const dest = porColor(items).slice(0, 8);
+    const dest = filasCompletas(porColor(items).slice(0, 8), columnas('destacados'));
     $('destacados').innerHTML = (dest.length ? dest : items).map(cardApi).join('');
   }).catch(() => {
     $('destacados').innerHTML = '';

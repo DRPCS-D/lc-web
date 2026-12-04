@@ -10,7 +10,18 @@ configLista.then(function () {
     grupos: gruposDe(params.get('grupo')),
     orden: ['nuevos', 'precio_asc', 'precio_desc'].includes(params.get('orden')) ? params.get('orden') : 'vendidos',
   };
-  let pedido = 0, marcas = [], cur = null, mostradas = 0;
+  let pedido = 0, marcas = [], cur = null, mostradas = 0, reserva = [];
+  // Tarjetas por fila según el ancho (2, 3 o 4): se muestran solo filas completas.
+  const columnas = () => Math.max(1, getComputedStyle($('grid')).gridTemplateColumns.split(' ').filter(Boolean).length);
+  // Trae de más y deja en reserva lo que no completa la fila; esas tarjetas salen en el siguiente «Ver más».
+  // Al llegar al final del catálogo se muestra todo lo que quede.
+  async function siguienteTramo() {
+    const cols = columnas();
+    while (!cur.fin && reserva.length < MIN + cols) reserva.push(...await cur.siguiente(MIN));
+    const total = mostradas + reserva.length;
+    const tomar = cur.fin ? reserva.length : reserva.length - (total % cols);
+    return reserva.splice(0, tomar);
+  }
 
   const check = (val, label, on) => `<label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" value="${val}" ${on ? 'checked' : ''}> ${label}</label>`;
   const opt = (v, l, sel) => `<option value="${esc(v)}" ${sel ? 'selected' : ''}>${esc(l)}</option>`;
@@ -46,17 +57,17 @@ configLista.then(function () {
 
   function pie() {
     const nav = $('pag');
-    nav.innerHTML = cur && !cur.fin ? '<button type="button" id="mas" class="bg-brand text-white font-bold rounded-full px-8 py-3 hover:bg-brand-dark transition-colors">Ver más productos</button>' : '';
+    nav.innerHTML = cur && (!cur.fin || reserva.length) ?'<button type="button" id="mas" class="bg-brand text-white font-bold rounded-full px-8 py-3 hover:bg-brand-dark transition-colors">Ver más productos</button>' : '';
   }
 
   // Filtro nuevo: arranca un cursor nuevo y trae el primer tramo. Con `mas` agrega el siguiente tramo debajo.
   async function cargar(mas) {
     const n = ++pedido;
     chips(); url();
-    if (!mas) { cur = crearCursor({ search: S.q, marca: S.marca, grupos: S.grupos, cats: S.cat, tipos: S.tipos, orden: S.orden }); mostradas = 0; $('estado').textContent = ''; $('pag').innerHTML = ''; $('vacio').classList.add('hidden'); $('grid').classList.remove('hidden'); $('grid').innerHTML = skeletons(12); }
+    if (!mas) { cur = crearCursor({ search: S.q, marca: S.marca, grupos: S.grupos, cats: S.cat, tipos: S.tipos, orden: S.orden }); mostradas = 0; reserva = []; $('estado').textContent = ''; $('pag').innerHTML = ''; $('vacio').classList.add('hidden'); $('grid').classList.remove('hidden'); $('grid').innerHTML = skeletons(12); }
     else { const b = $('mas'); if (b) b.remove(); $('grid').insertAdjacentHTML('beforeend', skeletons(8)); }
     try {
-      const tarjetas = await cur.siguiente(MIN);
+      const tarjetas = await siguienteTramo();
       if (n !== pedido) return;
       mostradas += tarjetas.length;
       const html = tarjetas.map(cardApi).join('');
