@@ -27,9 +27,23 @@ configLista.then(function () {
     go(0); reiniciar();
   })();
 
+  // Fotos de fondo de los cuadros de categorías (panel > Portada). Sin foto queda el fondo de color.
+  document.querySelectorAll('[data-tile]').forEach(a => {
+    const url = (CONFIG.tiles || {})[a.dataset.tile]; if (!url) return;
+    const img = new Image(); img.alt = ''; img.className = 'tile-bg'; img.loading = 'lazy'; img.decoding = 'async'; img.src = url;
+    const sombra = document.createElement('span'); sombra.className = 'tile-sombra';
+    a.prepend(sombra); a.prepend(img);
+  });
+
   const marcaLink = m => `catalogo.html?marca=${encodeURIComponent(m)}`;
   const nombreDe = nombreMarca;
-  const cinta = MARCAS.map(m => `<a href="${marcaLink(m)}" class="hover:text-brand transition-colors whitespace-nowrap">${esc(nombreDe(m))}</a>`).join('');
+  // Cinta: logo de cada marca (panel > Marcas) en gris, a color al pasar el mouse; sin logo, el nombre en texto.
+  const cinta = MARCAS.map(m => {
+    const i = infoMarca(m), n = esc(nombreDe(m));
+    return i.logo
+      ? `<a href="${marcaLink(m)}" class="shrink-0 flex items-center grayscale opacity-60 hover:grayscale-0 hover:opacity-100 transition" aria-label="${n}"><img src="${esc(i.logo)}" alt="${n}" loading="lazy" class="h-10 w-auto max-w-[9rem] object-contain"></a>`
+      : `<a href="${marcaLink(m)}" class="shrink-0 hover:text-brand transition-colors whitespace-nowrap">${n}</a>`;
+  }).join('');
   $('cinta').innerHTML = cinta + cinta; // duplicado para el bucle continuo
   $('cinta').querySelectorAll('a').forEach((a, i) => { if (i >= MARCAS.length) { a.tabIndex = -1; a.setAttribute('aria-hidden', 'true'); } });
   $('marcas-grid').innerHTML = MARCAS.map(tarjetaMarca).join('');

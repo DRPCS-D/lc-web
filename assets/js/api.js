@@ -75,6 +75,7 @@ function aplicarConfig(c) {
   if (c.destacados) CONFIG.destacados = { ...CONFIG.destacados, ...c.destacados };
   if (Array.isArray(c.banners) && c.banners.length) CONFIG.banners = c.banners;
   if (Array.isArray(c.marcas) && c.marcas.length) CONFIG.marcas = c.marcas;
+  if (c.portada_tiles) CONFIG.tiles = c.portada_tiles;
   if (c.talles_marca) CONFIG.tallesMarca = c.talles_marca;
   if (c.marcas_info) CONFIG.marcasInfo = c.marcas_info;
   if (Array.isArray(c.menu) && c.menu.length) CONFIG.menu = armarMenu(c.menu);
