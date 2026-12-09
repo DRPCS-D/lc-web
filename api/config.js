@@ -12,8 +12,8 @@ const leer = async tabla => {
 
 module.exports = async function handler(req, res) {
   try {
-    const [categorias, subgrupos, tipos, tipoSub, stockMin, config, banners, marcas, marcasInfo, menuItems, tipoMarcas] = await Promise.all(
-      ['categorias', 'subgrupos', 'tipos', 'tipo_subgrupos', 'stock_minimo', 'config', 'banners', 'marcas_cinta', 'marcas', 'menu_items', 'tipo_marcas'].map(leer));
+    const [categorias, subgrupos, tipos, tipoSub, stockMin, config, banners, marcas, grilla, marcasInfo, menuItems, tipoMarcas] = await Promise.all(
+      ['categorias', 'subgrupos', 'tipos', 'tipo_subgrupos', 'stock_minimo', 'config', 'banners', 'marcas_cinta', 'marcas_grilla', 'marcas', 'menu_items', 'tipo_marcas'].map(leer));
     const hoy = new Date().toISOString().slice(0, 10);
     const cfg = Object.fromEntries(config.map(c => [c.clave, c.valor]));
     const out = {
@@ -35,6 +35,7 @@ module.exports = async function handler(req, res) {
       marcas_info: Object.fromEntries(marcasInfo.filter(m => m.logo || m.nombre_visible).map(m => [m.marca.trim().toUpperCase(), { logo: m.logo || null, nombre: m.nombre_visible || null }])),
       contacto: { whatsapp: cfg.whatsapp && cfg.whatsapp.numero || null, telefono: cfg.telefono && cfg.telefono.texto || null },
       marcas: marcas.filter(m => m.activo).sort((a, b) => a.orden - b.orden).map(m => m.marca),
+      marcas_grilla: grilla.filter(m => m.activo).sort((a, b) => a.orden - b.orden).map(m => m.marca),
     };
     res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=300');
     res.status(200).setHeader('Content-Type', 'application/json').send(JSON.stringify(out));

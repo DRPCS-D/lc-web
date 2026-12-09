@@ -46,7 +46,8 @@ Los nombres de subgrupo, categoría y tipo se guardan tal cual vienen de la API 
 | `tipo_subgrupos` | `tipo` (fk), `subgrupo` (fk) | Qué subgrupos agrupa cada tipo |
 | `stock_minimo` | `categoria` (fk, null = resto), `minimo` (int) | 6 para calzados, 4 para el resto |
 | `banners` | `id`, `imagen`, `alt`, `href`, `orden`, `activo`, `desde`, `hasta` | Carrusel de la portada (imágenes en Supabase Storage) |
-| `marcas_cinta` | `marca`, `orden`, `activo` | Cinta y grilla de marcas de la portada |
+| `marcas_cinta` | `marca`, `orden`, `activo` | Cinta de logos bajo el banner (orden por arrastre) |
+| `marcas_grilla` | `marca`, `orden`, `activo` | «Nuestras marcas» de la portada y de /empresa, independiente de la cinta |
 | `admins` | `email` (pk), `rol` | Quién puede entrar al panel |
 | `auditoria` | `id`, `tabla`, `accion`, `antes` (jsonb), `despues` (jsonb), `usuario`, `fecha` | Historial de cambios, lo llena un trigger |
 

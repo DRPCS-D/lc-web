@@ -154,7 +154,7 @@
   // Las mismas marcas (y logos) que «Nuestras marcas» de la portada.
   configLista.then(() => {
     const base = ['TOPPER', 'KELME', 'LIVE UP', 'ONEPRO', 'PATACHOCA', 'FREE WAY', 'PETITE JOLIE', 'MITCHELL & NESS', 'VITORIA', 'WORLD COLOR', 'MININAS', 'MOLTEN', 'RAINHA', 'RAMARIM', 'DANNA LU', 'STREET STAR', 'KGERON', 'PCH'];
-    document.getElementById('marcas').innerHTML = (CONFIG.marcas || base).filter(m => !marcaOculta(m)).map(tarjetaMarca).join('');
+    document.getElementById('marcas').innerHTML = (CONFIG.marcasGrilla || CONFIG.marcas || base).filter(m => !marcaOculta(m)).map(tarjetaMarca).join('');
   });
 </script>
 </body>

@@ -136,12 +136,12 @@
 
   async function cargarDatos() {
     const t = n => sb.from(n).select('*').then(r => { if (r.error) throw r.error; return r.data; });
-    const [categorias, subgrupos, tipos, tipoSub, tipoMarcas, stockMin, config, banners, marcas, marcasInfo, menu, hist] = await Promise.all([
-      t('categorias'), t('subgrupos'), t('tipos'), t('tipo_subgrupos'), t('tipo_marcas'), t('stock_minimo'), t('config'), t('banners'), t('marcas_cinta'), t('marcas'), t('menu_items'),
+    const [categorias, subgrupos, tipos, tipoSub, tipoMarcas, stockMin, config, banners, marcas, grilla, marcasInfo, menu, hist] = await Promise.all([
+      t('categorias'), t('subgrupos'), t('tipos'), t('tipo_subgrupos'), t('tipo_marcas'), t('stock_minimo'), t('config'), t('banners'), t('marcas_cinta'), t('marcas_grilla'), t('marcas'), t('menu_items'),
       sb.from('auditoria').select('*').order('id', { ascending: false }).limit(100).then(r => r.data || []),
     ]);
     let api = [], marcasApi = []; try { const f = await filtrosApi(); api = f.subgrupos || []; marcasApi = f.marcas || []; } catch {}
-    return { categorias, subgrupos, tipos, tipoSub, tipoMarcas, stockMin, config, banners, marcas, marcasInfo, menu, hist, api, marcasApi };
+    return { categorias, subgrupos, tipos, tipoSub, tipoMarcas, stockMin, config, banners, marcas, grilla, marcasInfo, menu, hist, api, marcasApi };
   }
 
   // ---- Piezas de dibujo ----
@@ -187,9 +187,10 @@
   }
 
   // ---- Edición ----
-  const CLAVE_D = { subgrupos: 'subgrupos', categorias: 'categorias', tipos: 'tipos', banners: 'banners', marcas_cinta: 'marcas', marcas: 'marcasInfo', menu_items: 'menu', stock_minimo: 'stockMin', config: 'config', tipo_subgrupos: 'tipoSub', tipo_marcas: 'tipoMarcas' };
-  const PK = { subgrupos: ['nombre'], tipos: ['clave'], categorias: ['clave'], stock_minimo: ['clave'], config: ['clave'], marcas_cinta: ['marca'], marcas: ['marca'], menu_items: ['id'], banners: ['id'], tipo_subgrupos: ['tipo', 'subgrupo'], tipo_marcas: ['tipo', 'marca'] };
-  const NOMBRE_T = { subgrupos: 'Subgrupo', tipos: 'Tipo', categorias: 'Categoría', stock_minimo: 'Stock mínimo', config: 'Regla', marcas_cinta: 'Marca (cinta)', marcas: 'Marca (datos)', menu_items: 'Menú', banners: 'Banner', tipo_subgrupos: 'Tipo ↔ subgrupo', tipo_marcas: 'Tipo ↔ marca', admins: 'Administrador' };
+  const CLAVE_D = { subgrupos: 'subgrupos', categorias: 'categorias', tipos: 'tipos', banners: 'banners', marcas_cinta: 'marcas', marcas_grilla: 'grilla', marcas: 'marcasInfo', menu_items: 'menu', stock_minimo: 'stockMin', config: 'config', tipo_subgrupos: 'tipoSub', tipo_marcas: 'tipoMarcas' };
+  const PK = { subgrupos: ['nombre'], tipos: ['clave'], categorias: ['clave'], stock_minimo: ['clave'], config: ['clave'], marcas_cinta: ['marca'], marcas_grilla: ['marca'], marcas: ['marca'], menu_items: ['id'], banners: ['id'], tipo_subgrupos: ['tipo', 'subgrupo'], tipo_marcas: ['tipo', 'marca'] };
+  const NOMBRE_T = { subgrupos: 'Subgrupo', tipos: 'Tipo', categorias: 'Categoría', stock_minimo: 'Stock mínimo', config: 'Regla', marcas_cinta: 'Marca (cinta)', marcas_grilla: 'Marca (Nuestras marcas)', marcas: 'Marca (datos)', menu_items: 'Menú', banners: 'Banner', tipo_subgrupos: 'Tipo ↔ subgrupo', tipo_marcas: 'Tipo ↔ marca', admins: 'Administrador' };
+  const LISTAS = { marcas_cinta: { dato: 'marcas', de: 'la cinta' }, marcas_grilla: { dato: 'grilla', de: '«Nuestras marcas»' } };
   const pkDe = (t, fila) => Object.fromEntries(PK[t].map(k => [k, fila[k]]));
   const mismo = (fila, pk) => Object.keys(pk).every(k => fila[k] === pk[k]);
   const quien = () => $('sesion-email').textContent;
@@ -346,12 +347,15 @@
         if (!confirm(`¿Eliminar el tipo «${b.dataset.nombre}»?${n ? ` Se quitan sus ${n} subgrupos asignados.` : ''} Se puede restaurar desde el Historial.`)) return;
         await escribir('tipos', 'delete', null, { clave: b.dataset.clave }); toast('Tipo eliminado.'); D = await cargarDatos(); dibujar();
       } else if (acc === 'alta-marca') {
-        const m = $('nm-nombre').value.trim(); if (!m) throw new Error('Escribí el nombre de la marca.');
-        if (D.marcas.some(x => x.marca.toLowerCase() === m.toLowerCase())) throw new Error('Esa marca ya está en la cinta.');
-        await escribir('marcas_cinta', 'insert', { marca: m, orden: Math.max(0, ...D.marcas.map(x => x.orden)) + 1, activo: true }); toast('Marca agregada.'); D = await cargarDatos(); dibujar();
+        const tb = b.dataset.lista, dato = LISTAS[tb].dato, inp = $('nm-' + tb);
+        const m = inp.value.trim(); if (!m) throw new Error('Escribí el nombre de la marca.');
+        if (D[dato].some(x => x.marca.trim().toLowerCase() === m.toLowerCase())) throw new Error('Esa marca ya está en esta lista.');
+        const exacta = D.marcasApi.find(x => x.trim().toLowerCase() === m.toLowerCase());
+        await escribir(tb, 'insert', { marca: exacta || m, orden: Math.max(0, ...D[dato].map(x => x.orden)) + 1, activo: true }); toast('Marca agregada.'); D = await cargarDatos(); dibujar();
       } else if (acc === 'borrar-marca') {
-        if (!confirm(`¿Quitar «${b.dataset.marca}» de la cinta? Se puede restaurar desde el Historial.`)) return;
-        await escribir('marcas_cinta', 'delete', null, { marca: b.dataset.marca }); toast('Marca quitada.'); D = await cargarDatos(); dibujar();
+        const tb = b.dataset.lista;
+        if (!confirm(`¿Quitar «${b.dataset.marca}» de ${LISTAS[tb].de}? Se puede restaurar desde el Historial.`)) return;
+        await escribir(tb, 'delete', null, { marca: b.dataset.marca }); toast('Marca quitada.'); D = await cargarDatos(); dibujar();
       } else if (acc === 'alta-banner') {
         const f = $('nb-archivo').files[0]; if (!f) throw new Error('Elegí una imagen.');
         const href = $('nb-href').value.trim() || 'catalogo.html', alt = $('nb-alt').value.trim();
@@ -472,7 +476,7 @@
   const SIS = { EU: 'Europea', BR: 'Brasileña' };
   function vMarcas(d) {
     const info = Object.fromEntries(d.marcasInfo.map(m => [m.marca.trim().toUpperCase(), m]));
-    const portada = Object.fromEntries(d.marcas.map(m => [m.marca.trim().toUpperCase(), m]));
+    const portada = Object.fromEntries([...d.marcas, ...d.grilla].filter(m => m.activo).map(m => [m.marca.trim().toUpperCase(), m]));
     const catEt = mapas(d).catEt;
     const nombres = [...new Set([...d.marcasApi, ...d.marcasInfo.map(m => m.marca)])].sort((a, b) => a.localeCompare(b));
     const filas = nombres.map(m => {
@@ -504,8 +508,9 @@
   let MA = null; // estado de la marca que se está editando
   function abrirMarca(marca) {
     const i = D.marcasInfo.find(m => m.marca.trim().toUpperCase() === marca.trim().toUpperCase()) || null;
-    const p = D.marcas.find(m => m.marca.trim().toUpperCase() === marca.trim().toUpperCase()) || null;
-    MA = { marca, info: i, cinta: p, archivo: null, quitarLogo: false };
+    const hallar = l => D[l].find(m => m.marca.trim().toUpperCase() === marca.trim().toUpperCase()) || null;
+    const p = hallar('marcas'), g = hallar('grilla');
+    MA = { marca, info: i, cinta: p, grilla: g, archivo: null, quitarLogo: false };
     const cats = D.categorias.filter(c => c.clave !== 'otros').sort((a, b) => a.orden - b.orden);
     const aplica = i ? (i.categorias_talle || []) : ['calzado'];
     $('modal-cuerpo').innerHTML = `
@@ -522,9 +527,10 @@
         </div>
         <div id="tab-portada" class="form hidden">
           <div class="grid g2">
-            <label class="fila-sw field" style="padding-top:4px">${sw('id="ma-portada"', !!(p && p.activo))}<span style="margin:0;font-size:14px;color:var(--foreground)">Mostrar en la portada («Nuestras marcas»)</span></label>
-            <label class="field"><span>Orden en la portada</span><input id="ma-orden" class="input num" type="number" min="1" max="999" value="${p ? p.orden : Math.max(0, ...D.marcas.map(x => x.orden)) + 1}"></label>
+            <label class="fila-sw field" style="padding-top:4px">${sw('id="ma-cinta"', !!(p && p.activo))}<span style="margin:0;font-size:14px;color:var(--foreground)">Mostrar en la cinta de logos</span></label>
+            <label class="fila-sw field" style="padding-top:4px">${sw('id="ma-grilla"', !!(g && g.activo))}<span style="margin:0;font-size:14px;color:var(--foreground)">Mostrar en «Nuestras marcas»</span></label>
           </div>
+          <p class="muted" style="font-size:12px">El orden se cambia arrastrando, en Portada.</p>
           <label class="field"><span>Nombre para mostrar en la portada</span><input id="ma-nombre" class="input" value="${esc((i && i.nombre_visible) || '')}" placeholder="${esc(marca)}"><small class="muted">Vacío = se usa el nombre del sistema.</small></label>
           <div class="ma-logo"><div id="ma-prev" class="ma-prev">${i && i.logo ? `<img src="${esc(i.logo)}" alt="">` : '<span class="muted">Sin logo</span>'}</div>
             <div><span class="lbl">Logo</span><p class="muted" style="font-size:12px;margin:2px 0 8px">PNG o WebP con fondo transparente, ancho mínimo 150 px, hasta 1 MB. Aparece en «Nuestras marcas» de la portada.</p>
@@ -631,10 +637,11 @@
       if (sis && !cats.length) throw new Error('Elegí al menos una categoría a la que aplique la numeración.');
       await escribir('marcas', 'upsert', { marca, oculta: !$('ma-activa').checked, sistema: sis, categorias_talle: cats, logo, nombre_visible: $('ma-nombre').value.trim() || null, nota: $('ma-nota').value.trim() || null });
       if (viejo && viejo !== logo) await delArchivo(viejo);
-      const quiere = $('ma-portada').checked, orden = parseInt($('ma-orden').value, 10);
-      if (quiere && !(orden >= 1)) throw new Error('Escribí el orden de la portada (número desde 1).');
-      if (p) { if (p.activo !== quiere || (quiere && p.orden !== orden)) await escribir('marcas_cinta', 'update', { activo: quiere, orden: quiere ? orden : p.orden }, { marca: p.marca }); }
-      else if (quiere) await escribir('marcas_cinta', 'insert', { marca, orden, activo: true });
+      for (const [tb, fila, id] of [['marcas_cinta', MA.cinta, 'ma-cinta'], ['marcas_grilla', MA.grilla, 'ma-grilla']]) {
+        const quiere = $(id).checked;
+        if (fila) { if (fila.activo !== quiere) await escribir(tb, 'update', { activo: quiere }, { marca: fila.marca }); }
+        else if (quiere) await escribir(tb, 'insert', { marca, orden: Math.max(0, ...D[LISTAS[tb].dato].map(x => x.orden)) + 1, activo: true });
+      }
       toast('Marca guardada.'); cerrarMarca(); D = await cargarDatos(); dibujar();
     } catch (e) { toast(msg(e), true); btn.disabled = false; }
   }
@@ -776,6 +783,37 @@
     window.addEventListener('pointermove', mover); window.addEventListener('pointerup', fin); window.addEventListener('pointercancel', fin); window.addEventListener('blur', fin);
   });
 
+  // Ordenar las marcas de la cinta y de «Nuestras marcas» arrastrando el asa.
+  document.addEventListener('pointerdown', e => {
+    const h = e.target.closest('.arrastre[data-lista]'); if (!h || !D || e.button > 0) return;
+    const tb = h.dataset.lista, dato = LISTAS[tb].dato, unidad = h.closest('.menu-fila'), cont = unidad.parentElement;
+    e.preventDefault();
+    const hermanos = () => [...cont.children].filter(el => el.dataset.mid);
+    const antes = hermanos().map(el => el.dataset.mid).join('|');
+    unidad.classList.add('arrastrando'); document.body.classList.add('arrastrando-menu');
+    const mover = ev => {
+      const otros = hermanos().filter(el => el !== unidad);
+      const ref = otros.find(el => { const r = el.getBoundingClientRect(); return ev.clientY < r.top + r.height / 2; }) || null;
+      if (ref ? unidad.nextElementSibling !== ref : unidad !== otros[otros.length - 1]) cont.insertBefore(unidad, ref);
+      if (ev.clientY < 70) window.scrollBy(0, -14); else if (ev.clientY > innerHeight - 70) window.scrollBy(0, 14);
+    };
+    const fin = async ev => {
+      window.removeEventListener('pointermove', mover); window.removeEventListener('pointerup', fin); window.removeEventListener('pointercancel', fin); window.removeEventListener('blur', fin);
+      unidad.classList.remove('arrastrando'); document.body.classList.remove('arrastrando-menu');
+      const marcas = hermanos().map(el => el.dataset.mid);
+      if (ev.type === 'pointercancel' || ev.type === 'blur' || marcas.join('|') === antes) { if (marcas.join('|') !== antes) { D = await cargarDatos(); dibujar(); } return; }
+      try {
+        for (let k = 0; k < marcas.length; k++) {
+          const it = D[dato].find(x => x.marca === marcas[k]);
+          if (it && it.orden !== k + 1) await escribir(tb, 'update', { orden: k + 1 }, { marca: marcas[k] });
+        }
+        toast('Orden guardado.');
+      } catch (err) { toast('No se pudo guardar el orden: ' + (err.message || err), true); }
+      D = await cargarDatos(); dibujar();
+    };
+    window.addEventListener('pointermove', mover); window.addEventListener('pointerup', fin); window.addEventListener('pointercancel', fin); window.addEventListener('blur', fin);
+  });
+
   function vContacto(d) {
     const { cfg } = mapas(d);
     const wa = (cfg.whatsapp && cfg.whatsapp.numero) || '', tel = (cfg.telefono && cfg.telefono.texto) || '';
@@ -814,13 +852,23 @@
     const tiles = tabla(['Cuadro', 'Foto de fondo', ''], TILES.map(([k, n, med]) => [`<b>${n}</b><br><span class="muted" style="font-size:12px">Ideal ${med} px</span>`,
       tl[k] ? `<div class="mini-banner"><img src="${esc(urlImg(tl[k]))}" alt="" loading="lazy"></div>` : '<span class="muted">Sin foto (fondo de color)</span>',
       `<label class="btn btn-outline btn-sm">${tl[k] ? 'Cambiar' : 'Subir foto'}<input type="file" hidden accept="image/webp,image/png,image/jpeg" data-subir="tile" data-clave="${k}"></label> ${tl[k] ? `<button class="btn btn-ghost btn-sm" data-acc="quitar-tile" data-clave="${k}">Quitar</button>` : ''}`]));
-    const marcas = [...d.marcas].sort((a, b) => a.orden - b.orden);
-    const mt =tabla(['Marca', 'Orden', 'Activa', ''], marcas.map(m => { const pk = { marca: m.marca }; return [`<b>${esc(m.marca)}</b>`, entrada(ed('marcas_cinta', pk, 'orden', 'int'), m.orden, 'num'), sw(ed('marcas_cinta', pk, 'activo', 'bool'), m.activo), `<button class="btn btn-ghost btn-sm" data-acc="borrar-marca" data-marca="${esc(m.marca)}">Quitar</button>`]; }));
-    return `<div class="stack">${cabecera('', 'Portada', 'Banners y marcas de la página de inicio. Los cambios se guardan al instante.')}
+    const infoM = Object.fromEntries(d.marcasInfo.map(m => [m.marca.trim().toUpperCase(), m]));
+    const lista = (tb, titulo, ayuda) => {
+      const dato = LISTAS[tb].dato, filas = [...d[dato]].sort((a, b) => a.orden - b.orden);
+      const usadas = new Set(d[dato].map(x => x.marca.trim().toUpperCase()));
+      const opciones = [...new Set(d.marcasApi)].filter(x => !usadas.has(x.trim().toUpperCase()) && !/MUESTRA|\.MP$/i.test(x)).sort((a, b) => a.localeCompare(b));
+      const html = filas.map(m => { const pk = { marca: m.marca }, lg = (infoM[m.marca.trim().toUpperCase()] || {}).logo;
+        return `<div class="menu-fila" data-mid="${esc(m.marca)}"><span class="arrastre" data-lista="${tb}" title="Arrastrá para ordenar" aria-label="Arrastrar para ordenar"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg></span>
+          <div class="menu-info" style="display:flex;align-items:center;gap:10px">${lg ? `<img class="logo-mini" src="${esc(lg)}" alt="" loading="lazy">` : '<span class="logo-mini vacio"></span>'}<b>${esc(m.marca)}</b>${lg ? '' : ' <span class="muted">sin logo</span>'}</div>
+          <div class="menu-acc">${sw(ed(tb, pk, 'activo', 'bool'), m.activo)}<button class="btn btn-ghost btn-sm" data-acc="borrar-marca" data-lista="${tb}" data-marca="${esc(m.marca)}">Quitar</button></div></div>`; }).join('');
+      return seccion(`${titulo} (${filas.filter(m => m.activo).length} activas)`, `<div class="card menu-lista" data-lista="${tb}">${html || '<p class="vacio">Sin marcas.</p>'}</div>
+        <div class="barra" style="margin-top:12px"><input id="nm-${tb}" class="input" list="dl-${tb}" placeholder="Agregar marca (elegí o escribí como figura en el sistema)" style="max-width:380px"><datalist id="dl-${tb}">${opciones.map(x => `<option value="${esc(x)}">`).join('')}</datalist><button class="btn btn-primary" data-acc="alta-marca" data-lista="${tb}">Agregar marca</button></div>`, ayuda);
+    };
+    return `<div class="stack">${cabecera('', 'Portada', 'Banners, cinta de marcas y «Nuestras marcas» de la página de inicio. Los cambios se guardan al instante.')}
       ${seccion('Banners', banners, 'Fuera de las fechas «desde» y «hasta» el banner no se muestra. Para el cambio de la web alcanza con subir uno nuevo y desactivar el viejo.')}
       ${seccion('Cuadros de categorías', tiles, 'Foto de fondo de cada cuadro de «Compra por categoría». WebP, PNG o JPG, hasta 1,5 MB. La web le agrega un degradado oscuro para que el texto se lea. Sin foto, el cuadro queda de color.')}
-      ${seccion(`Marcas de la cinta (${marcas.filter(m => m.activo).length} activas)`, mt)}
-      <div class="barra"><input id="nm-nombre" class="input" placeholder="Nueva marca (como figura en el sistema)" style="max-width:320px"><button class="btn btn-primary" data-acc="alta-marca">Agregar marca</button></div></div>`;
+      ${lista('marcas_cinta', 'Cinta de marcas', 'La franja de logos que corre bajo el banner. Arrastrá el asa para cambiar el orden; el interruptor la oculta sin borrarla. Usa el logo cargado en la pestaña Marcas.')}
+      ${lista('marcas_grilla', 'Nuestras marcas', 'Los cuadros con logos de la portada y de /empresa. Es independiente de la cinta.')}</div>`;
   }
 
   function vHistorial(d) {
