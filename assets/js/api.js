@@ -106,7 +106,7 @@ const configLista = (async () => {
 const GRUPO_NOMBRE = { FEMENINO: 'Femenino', MASCULINO: 'Masculino', UNISEX: 'Unisex', 'INFANTIL FEMENINO': 'Infantil femenino', 'INFANTIL MASCULINO': 'Infantil masculino', 'INFANTIL UNISEX': 'Infantil unisex', 'JUNIOR FEMENINO': 'Junior femenino', 'JUNIOR MASCULINO': 'Junior masculino', 'JUNIOR UNISEX': 'Junior unisex' };
 
 async function rpc(fn, args = {}) {
-  await configLista;
+  if (fn !== 'filters') await configLista; // los filtros no dependen de la config: se piden a la vez que ella
   // La API a veces responde 500 de forma pasajera: se reintenta hasta 3 veces.
   for (let i = 0; ; i++) {
     const r = await fetch(`/api/mayorista?fn=${fn}&a=${encodeURIComponent(JSON.stringify(args))}`);
@@ -116,8 +116,10 @@ async function rpc(fn, args = {}) {
   }
 }
 
+// Se guarda la promesa (no el resultado): así varias llamadas a la vez comparten un solo pedido.
 let _filtros = null;
-async function filtrosApi() { return _filtros || (_filtros = await rpc('filters')); }
+const filtrosApi = () => _filtros || (_filtros = rpc('filters').catch(e => { _filtros = null; throw e; }));
+if (/^\/(index|catalogo|producto|marcas)?(\.html)?$/.test(location.pathname)) filtrosApi().catch(() => {}); // adelanta el pedido en las páginas con productos
 
 // Para filtrar por categoría hay que excluir los subgrupos de las demás (la API solo permite excluir).
 async function excluirPara(cats, tipos = []) {
@@ -159,7 +161,7 @@ function crearCursor({ search, marca, grupos = [], cats = [], tipos = [], orden 
   const cursor = {
     fin: !gs.length, total: 0, // total = productos que devuelve la API para el filtro (suma de las consultas; puede repetir alguno)
     // Devuelve al menos `minimo` tarjetas nuevas (o todas las que queden). Cada vuelta es una llamada paginada por grupo.
-    async siguiente(minimo = 24, porLlamada = 12) {
+    async siguiente(minimo = 24, porLlamada = 36) {
       const nuevas = [];
       while (nuevas.length < minimo && !cursor.fin) {
         const activos = gs.filter(x => !x.fin), per = Math.max(2, Math.ceil(porLlamada / gs.length));

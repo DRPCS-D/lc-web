@@ -59,7 +59,7 @@ configLista.then(function () {
   const DEST = CONFIG.destacados, azar = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const marcasDest = (DEST.marcas || []).filter(m => !marcaOculta(m));
   (marcasDest.length
-    ? Promise.all(marcasDest.map(m => pagina({ size: 30, marca: m }).then(r => {
+    ? Promise.all(marcasDest.map(m => pagina({ size: 20, marca: m }).then(r => {
         const vistos = new Set(), out = [];
         for (const t of azar(porColor(r.items))) { if (vistos.has(t.id)) continue; vistos.add(t.id); out.push(t); if (out.length >= DEST.por_marca) break; }
         return out;
