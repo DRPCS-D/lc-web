@@ -634,7 +634,8 @@
   document.addEventListener('click', e => { const b = e.target.closest('[data-marca-editar]'); if (b && D) abrirMarca(b.dataset.marcaEditar); });
 
   // ---- Menú principal del sitio ----
-  const GENEROS = [['FEMENINO', 'Femenino'], ['MASCULINO', 'Masculino'], ['UNISEX', 'Unisex'], ['INFANTIL', 'Infantil y junior (todos)'], ['INFANTIL FEMENINO', 'Infantil femenino'], ['INFANTIL MASCULINO', 'Infantil masculino'], ['INFANTIL UNISEX', 'Infantil unisex'], ['JUNIOR FEMENINO', 'Junior femenino'], ['JUNIOR MASCULINO', 'Junior masculino'], ['JUNIOR UNISEX', 'Junior unisex']];
+  // Mismos 4 grupos que el filtro del catálogo: Unisex entra en Femenino y Masculino; Infantil unisex y Junior entran en Infantil.
+  const GENEROS = [['FEMENINO', 'Femenino (incluye unisex)'], ['MASCULINO', 'Masculino (incluye unisex)'], ['INFANTIL FEMENINO', 'Infantil femenino (incluye junior y unisex)'], ['INFANTIL MASCULINO', 'Infantil masculino (incluye junior y unisex)']];
   const ORDENES = [['', 'Más vendidos (por defecto)'], ['nuevos', 'Nuevos ingresos'], ['precio_asc', 'Precio: menor a mayor'], ['precio_desc', 'Precio: mayor a menor']];
   const hijosDe = (d, id) => d.menu.filter(m => m.padre_id === id).sort((a, b) => a.orden - b.orden || a.id - b.id);
   const resumenFiltro = (m, d) => {

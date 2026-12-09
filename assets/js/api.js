@@ -102,7 +102,8 @@ const configLista = (async () => {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pintarContacto); else pintarContacto();
 })();
 
-const GRUPO_LABEL = { FEMENINO: 'Femenino', MASCULINO: 'Masculino', UNISEX: 'Unisex', 'INFANTIL FEMENINO': 'Infantil femenino', 'INFANTIL MASCULINO': 'Infantil masculino', 'INFANTIL UNISEX': 'Infantil unisex', 'JUNIOR FEMENINO': 'Junior femenino', 'JUNIOR MASCULINO': 'Junior masculino', 'JUNIOR UNISEX': 'Junior unisex' };
+// Nombres exactos de la API (para mostrar en la ficha). El filtro público usa solo 4 grupos (GRUPO_LABEL, más abajo).
+const GRUPO_NOMBRE = { FEMENINO: 'Femenino', MASCULINO: 'Masculino', UNISEX: 'Unisex', 'INFANTIL FEMENINO': 'Infantil femenino', 'INFANTIL MASCULINO': 'Infantil masculino', 'INFANTIL UNISEX': 'Infantil unisex', 'JUNIOR FEMENINO': 'Junior femenino', 'JUNIOR MASCULINO': 'Junior masculino', 'JUNIOR UNISEX': 'Junior unisex' };
 
 async function rpc(fn, args = {}) {
   await configLista;
@@ -128,7 +129,18 @@ async function excluirPara(cats, tipos = []) {
 }
 
 // La API filtra un solo grupo a la vez: con varios grupos tildados se piden por separado, se mezclan y se pagina acá.
-const GRUPOS_ALIAS = { INFANTIL: ['INFANTIL FEMENINO', 'INFANTIL MASCULINO', 'INFANTIL UNISEX', 'JUNIOR FEMENINO', 'JUNIOR MASCULINO', 'JUNIOR UNISEX'] };
+// Filtro público: 4 grupos. Unisex cuenta en Femenino y en Masculino; Infantil unisex y Junior cuentan como Infantil.
+const GRUPO_LABEL = { FEMENINO: 'Femenino', MASCULINO: 'Masculino', 'INFANTIL FEMENINO': 'Infantil femenino', 'INFANTIL MASCULINO': 'Infantil masculino' };
+const GRUPOS_API = {
+  FEMENINO: ['FEMENINO', 'UNISEX'], MASCULINO: ['MASCULINO', 'UNISEX'],
+  'INFANTIL FEMENINO': ['INFANTIL FEMENINO', 'INFANTIL UNISEX', 'JUNIOR FEMENINO', 'JUNIOR UNISEX'],
+  'INFANTIL MASCULINO': ['INFANTIL MASCULINO', 'INFANTIL UNISEX', 'JUNIOR MASCULINO', 'JUNIOR UNISEX'],
+};
+// Valores viejos o abreviados (enlaces guardados, menú) que se traducen a los 4 grupos.
+const GRUPOS_ALIAS = {
+  INFANTIL: ['INFANTIL FEMENINO', 'INFANTIL MASCULINO'], 'INFANTIL UNISEX': ['INFANTIL FEMENINO', 'INFANTIL MASCULINO'], 'JUNIOR UNISEX': ['INFANTIL FEMENINO', 'INFANTIL MASCULINO'],
+  UNISEX: ['FEMENINO', 'MASCULINO'], 'JUNIOR FEMENINO': ['INFANTIL FEMENINO'], 'JUNIOR MASCULINO': ['INFANTIL MASCULINO'],
+};
 const gruposDe = txt => [...new Set(String(txt || '').split(',').map(x => x.trim().toUpperCase()).filter(Boolean).flatMap(g => GRUPOS_ALIAS[g] || (GRUPO_LABEL[g] ? [g] : [])))];
 // Catálogo "Ver más": se pide a la API de a un tramo por vez (paginado) y se arman tarjetas por color con foto.
 // Con varios grupos tildados se pide un tramo de cada uno y se intercalan.
@@ -141,7 +153,8 @@ function consultasDe(tipos, marca) {
   return [...(conSubs ? [{}] : []), ...marcas.map(m => ({ marca: m, sinTipos: true }))];
 }
 function crearCursor({ search, marca, grupos = [], cats = [], tipos = [], orden }) {
-  const gs = consultasDe(tipos, marca).flatMap(q => (grupos.length ? grupos : ['']).map(g => ({ g, q, page: 0, tp: null, total: 0, fin: false })));
+  const gruposApi = [...new Set(grupos.flatMap(g => GRUPOS_API[g] || [g]))]; // el filtro de 4 grupos se traduce a los grupos de la API
+  const gs = consultasDe(tipos, marca).flatMap(q => (gruposApi.length ? gruposApi : ['']).map(g => ({ g, q, page: 0, tp: null, total: 0, fin: false })));
   const vistos = new Set();
   const cursor = {
     fin: !gs.length, total: 0, // total = productos que devuelve la API para el filtro (suma de las consultas; puede repetir alguno)
@@ -230,7 +243,7 @@ function mapProducto(p) {
   const conFoto = colores.find(c => c.img);
   return {
     id: p.codFabrica, ref: p.codFabrica, nombre: p.nmProduto, marca: p.marca, categoria: catDe(p.subgrupo), subgrupo: (p.subgrupo || '').trim(),
-    genero: GRUPO_LABEL[p.grupo] || p.grupo, stock: p.totalStock, precio: precioDe(p), colores, imagen: conFoto ? conFoto.img : null,
+    genero: GRUPO_NOMBRE[p.grupo] || p.grupo, stock: p.totalStock, precio: precioDe(p), colores, imagen: conFoto ? conFoto.img : null,
   };
 }
 

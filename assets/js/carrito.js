@@ -6,11 +6,31 @@
   function pintar() {
     const items = carrito.leer();
     if (!items.length) {
-      root.innerHTML = `<div class="text-center py-16 border-2 border-dashed border-line rounded-md">
-        <span class="material-symbols-outlined text-brand text-[48px]">local_shipping</span>
-        <h2 class="text-xl font-black mt-2">Tu cotización está vacía</h2>
-        <p class="text-muted mt-1">Tocá el botón del camión en cualquier producto para sumarlo.</p>
-        <a href="catalogo.html" class="inline-block mt-4 bg-brand text-white font-bold rounded-full px-6 py-2.5 hover:bg-brand-dark">Ver catálogo</a></div>`;
+      // Vacía: mini tutorial con una tarjeta de ejemplo (solo dibujo, no es clickeable) que muestra dónde está el botón «+».
+      const paso = (n, t) => `<li class="flex items-start gap-3"><span class="shrink-0 w-6 h-6 rounded-full bg-brand text-white text-xs font-black flex items-center justify-center">${n}</span><span>${t}</span></li>`;
+      root.innerHTML = `<div class="border-2 border-dashed border-line rounded-md p-6 md:p-10">
+        <div class="text-center">
+          <span class="material-symbols-outlined text-brand text-[40px]">local_shipping</span>
+          <h2 class="text-xl font-black mt-1">Tu cotización está vacía</h2>
+          <p class="text-muted mt-1">Así se agrega un producto:</p>
+        </div>
+        <div class="mt-6 grid md:grid-cols-2 gap-8 items-center max-w-3xl mx-auto">
+          <div aria-hidden="true" class="pointer-events-none select-none max-w-[260px] w-full mx-auto">
+            <article class="bg-white border border-line rounded-card overflow-hidden flex flex-col shadow-sm">
+              <div class="relative aspect-square bg-soft flex items-center justify-center"><span class="material-symbols-outlined text-neutral-300 text-[64px]">steps</span>
+                <span class="absolute bottom-2 right-2 w-10 h-10"><span class="absolute inset-0 rounded-full bg-brand/40 animate-ping"></span><span class="relative w-10 h-10 rounded-full bg-white text-brand ring-2 ring-brand shadow-md flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">add</span></span></span>
+              </div>
+              <div class="p-3"><p class="text-[11px] font-bold uppercase tracking-wider text-brand">Marca</p><p class="font-bold text-sm uppercase">Producto de ejemplo</p><p class="text-xs text-muted">REF: 0000 · Color: Negro</p></div>
+            </article>
+            <p class="text-center text-xs font-bold text-brand mt-2 flex items-center justify-center gap-1">↑ Este botón</p>
+          </div>
+          <ol class="flex flex-col gap-4 text-sm">
+            ${paso(1, 'Tocá el <b>+</b> en cada producto que te interese. Cambia a ✓ cuando se agrega.')}
+            ${paso(2, 'Volvé acá para revisar tu lista.')}
+            ${paso(3, 'Tocá <b>Enviar PDF</b> y un asesor te responde por WhatsApp con precios y condiciones.')}
+          </ol>
+        </div>
+        <div class="text-center"><a href="catalogo.html" class="inline-block mt-8 bg-brand text-white font-bold rounded-full px-6 py-2.5 hover:bg-brand-dark">Ver catálogo</a></div></div>`;
       return;
     }
     root.innerHTML = `

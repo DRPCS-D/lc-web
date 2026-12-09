@@ -135,3 +135,6 @@ Cada fase se puede subir sola y no rompe la anterior.
 
 ## Más destacados (portada)
 Config `destacados` en la tabla `config` ({marcas:[...], por_marca}). La portada elige al azar, en cada visita, N productos distintos por marca entre sus 30 más vendidos y los intercala. Editable en Admin > Reglas > "Más destacados". Marcas vacías = más vendidos en general.
+
+## Géneros / edad (4 grupos)
+El filtro público y el menú usan 4 grupos: Femenino, Masculino, Infantil femenino e Infantil masculino. En la web (api.js, GRUPOS_API) Femenino = FEMENINO + UNISEX; Masculino = MASCULINO + UNISEX; Infantil femenino/masculino incluyen INFANTIL UNISEX y JUNIOR (femenino/masculino/unisex). Enlaces viejos (grupo=INFANTIL, UNISEX, JUNIOR ...) se traducen solos (GRUPOS_ALIAS). El menú del panel ofrece solo esos 4.
