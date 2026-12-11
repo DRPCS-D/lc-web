@@ -173,6 +173,7 @@
       const det = await detalles(items);
       est.textContent = 'Generando el PDF…';
       const doc = await crearPdf(items, det);
+      if (window.lcTrack) { lcTrack('envio', { extra: String(items.length) }); items.forEach(i => lcTrack('envio_item', { producto: i.id, nombre: i.nombre, marca: i.marca, color: i.color })); }
       const nombre = 'Pedido-La-Costa-' + new Date().toISOString().slice(0, 10) + '.pdf';
       const blob = doc.output('blob');
       const lista = items.slice(0, 25).map(i => `- ${[i.id, i.color, i.marca].filter(Boolean).join(' · ')}`).join('\n') + (items.length > 25 ? `\n… y ${items.length - 25} más (ver PDF)` : '');

@@ -338,6 +338,7 @@ document.addEventListener('click', e => {
   const d = b.dataset;
   const nuevo = carrito.agregar({ id: d.id, nombre: d.nombre, marca: d.marca, color: d.color, img: d.img });
   document.querySelectorAll('[data-cart]').forEach(x => { if (x.dataset.cart === d.cart) { x.classList.remove('bg-white', 'text-brand', 'hover:bg-brand', 'hover:text-white'); x.classList.add('bg-brand', 'text-white'); const i = x.querySelector('.material-symbols-outlined'); if (i) i.textContent = 'check'; } });
+  if (nuevo && window.lcTrack) lcTrack('cotizar', { producto: d.id, nombre: d.nombre, marca: d.marca, color: d.color });
   avisoCarrito(nuevo ? 'Agregado a la cotización' : 'Ya está en la cotización');
 });
 

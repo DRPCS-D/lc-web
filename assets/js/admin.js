@@ -23,6 +23,7 @@
     reglas: ico('<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>'),
     portada: ico('<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>'),
     contacto: ico('<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 10a16 16 0 0 0 6 6l1.4-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>'),
+    analytics: ico('<path d="M3 3v18h18"/><path d="M7 15v3M12 9v9M17 5v13"/>'),
     historial: ico('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/>'),
     recargar: ico('<path d="M21 12a9 9 0 0 0-15-6.7L3 8M3 3v5h5M3 12a9 9 0 0 0 15 6.7L21 16M21 21v-5h-5"/>'),
   };
@@ -106,11 +107,11 @@
   $('recargar').addEventListener('click', () => abrirPanel());
 
   // ---- Panel: secciones ----
-  const SECCIONES = [['resumen', 'Resumen'], ['subgrupos', 'Subgrupos'], ['tipos', 'Tipos y categorías'], ['reglas', 'Reglas'], ['marcas', 'Marcas'], ['portada', 'Portada'], ['menu', 'Menú'], ['contacto', 'Contacto'], ['historial', 'Historial']];
+  const SECCIONES = [['resumen', 'Resumen'], ['subgrupos', 'Subgrupos'], ['tipos', 'Tipos y categorías'], ['reglas', 'Reglas'], ['marcas', 'Marcas'], ['portada', 'Portada'], ['menu', 'Menú'], ['contacto', 'Contacto'], ['analytics', 'Analytics'], ['historial', 'Historial']];
   let D = null;
   const actual = () => { const h = location.hash.slice(1); return SECCIONES.some(s => s[0] === h) ? h : 'resumen'; };
   function pintarNav() {
-    const grupos = { subgrupos: 'Catálogo', portada: 'Web', historial: 'Sistema' };
+    const grupos = { subgrupos: 'Catálogo', portada: 'Web', analytics: 'Estadísticas', historial: 'Sistema' };
     $('nav').innerHTML = SECCIONES.map(([k, t]) => `${grupos[k] ? `<p class="nav-grupo">${grupos[k]}</p>` : ''}<a href="#${k}" class="${k === actual() ? 'on' : ''}" ${k === actual() ? 'aria-current="page"' : ''}>${ICO[k]}<span>${t}</span></a>`).join('');
   }
   // Menú en el celular: se abre con el botón y se cierra al elegir una sección, al tocar fuera o con Esc.
@@ -129,6 +130,7 @@
     // Si no figura en `admins` (o no hay segundo factor), la base no devuelve filas.
     const { data: yo, error } = await sb.from('admins').select('email');
     if (error || !yo || !yo.length) { $('contenido').innerHTML = ''; ver('v-login'); await sb.auth.signOut(); aviso('Esta cuenta no tiene permiso para usar el panel.', 'error'); $('recargar').firstElementChild.classList.remove('giro'); return; }
+    try { localStorage.setItem('lc_interno', '1'); } catch {} // quien entra al panel no cuenta como visitante en Analytics
     try { D = await cargarDatos(); if (actual() === 'historial') await refrescarHist(); dibujar(); }
     catch (e) { $('contenido').innerHTML = ''; aviso('No se pudo cargar el panel: ' + msg(e), 'error'); }
     $('recargar').firstElementChild.classList.remove('giro');
@@ -155,11 +157,12 @@
 
   function dibujar() {
     pintarNav();
-    const vistas = { resumen: vResumen, subgrupos: vSubgrupos, tipos: vTipos, reglas: vReglas, marcas: vMarcas, portada: vPortada, contacto: vContacto, menu: vMenu, historial: vHistorial };
+    const vistas = { resumen: vResumen, subgrupos: vSubgrupos, tipos: vTipos, reglas: vReglas, marcas: vMarcas, portada: vPortada, contacto: vContacto, menu: vMenu, analytics: vAnalytics, historial: vHistorial };
     $('contenido').innerHTML = vistas[actual()](D);
     if (actual() === 'resumen') $('auditar').addEventListener('click', () => auditar(D));
     if (actual() === 'subgrupos') filtrarSubgrupos();
     if (actual() === 'marcas') filtrarMarcas();
+    if (actual() === 'analytics') iniciarAnalytics();
   }
 
   const mapas = d => ({
@@ -880,6 +883,122 @@
     return `<div class="stack">${cabecera('', 'Historial', 'Últimos 100 cambios. «Restaurar» deshace ese cambio y queda registrado como uno nuevo.')}
       ${tabla(['Fecha', 'Quién', 'Qué', 'Tipo', 'Detalle', ''], filas, 'Todavía no hay cambios registrados.')}</div>`;
   }
+
+  // ---- Analytics: lo que hace la gente en la web (eventos propios; ver docs/analytics.sql) ----
+  const AN = { rango: '7', desde: '', hasta: '', bots: false, internos: false, datos: null };
+  const DIAS_SEM = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+  const ymd = f => `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}-${String(f.getDate()).padStart(2, '0')}`;
+  const inicioDia = (f, mas = 0) => new Date(f.getFullYear(), f.getMonth(), f.getDate() + mas);
+  function rangoAN() {
+    const hoy = inicioDia(new Date());
+    if (AN.rango === 'custom' && AN.desde && AN.hasta) { const [a, b, c] = AN.desde.split('-'), [x, y, z] = AN.hasta.split('-'); return [new Date(+a, b - 1, +c), new Date(+x, y - 1, +z + 1)]; }
+    if (AN.rango === 'hoy') return [hoy, inicioDia(hoy, 1)];
+    const n = +AN.rango || 7; return [inicioDia(hoy, -(n - 1)), inicioDia(hoy, 1)];
+  }
+  function vAnalytics() {
+    const op = (v, t) => `<option value="${v}" ${AN.rango === v ? 'selected' : ''}>${t}</option>`;
+    const interno = localStorage.getItem('lc_interno') === '1';
+    return `<div class="stack">${cabecera('', 'Analytics', 'Qué se ve, qué se cotiza y qué se busca en la web. Los datos empiezan a contarse desde que se activó.')}
+      <div class="card card-p"><div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end">
+        <label class="field" style="margin:0"><span>Período</span><select id="an-rango" class="input" style="width:auto">${op('hoy', 'Hoy')}${op('7', 'Últimos 7 días')}${op('30', 'Últimos 30 días')}${op('90', 'Últimos 90 días')}${op('365', 'Último año')}${op('custom', 'Personalizado…')}</select></label>
+        <span id="an-custom" style="display:${AN.rango === 'custom' ? 'flex' : 'none'};gap:8px;align-items:flex-end"><label class="field" style="margin:0"><span>Desde</span><input id="an-desde" type="date" class="input" value="${AN.desde}"></label><label class="field" style="margin:0"><span>Hasta</span><input id="an-hasta" type="date" class="input" value="${AN.hasta}"></label></span>
+        <label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="an-bots" ${AN.bots ? 'checked' : ''}> Incluir robots</label>
+        <label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="an-int" ${AN.internos ? 'checked' : ''}> Incluir visitas internas</label>
+        <button id="an-act" type="button" class="btn btn-outline">Actualizar</button>
+      </div>
+      <p class="muted" style="font-size:12px;margin-top:12px">Este navegador está <b>${interno ? 'marcado como interno' : 'contado como visitante'}</b>. <a href="#" id="an-marcar">${interno ? 'Quitar la marca' : 'Marcar este equipo como interno'}</a>. Para los celulares de los vendedores: que abran una vez <b>${location.origin}/?interno=1</b> (y <b>?interno=0</b> para quitarla).</p></div>
+      <div id="an-res"><p class="vacio">Cargando…</p></div></div>`;
+  }
+  async function cargarAnalytics() {
+    const res = $('an-res'); if (!res) return;
+    const [d, h] = rangoAN();
+    if (!(h > d)) { res.innerHTML = '<p class="vacio">Elegí un rango de fechas válido.</p>'; return; }
+    res.innerHTML = '<p class="vacio">Cargando…</p>';
+    const r = await sb.rpc('analytics', { p_desde: d.toISOString(), p_hasta: h.toISOString(), p_bots: AN.bots, p_internos: AN.internos });
+    if (r.error) { res.innerHTML = `<div class="alerta">No se pudo leer Analytics: ${esc(msg(r.error))}${/analytics|does not exist|schema cache/i.test(msg(r.error)) ? '. Falta ejecutar docs/analytics.sql en Supabase.' : ''}</div>`; return; }
+    AN.datos = r.data; AN.rangoVisto = [d, h];
+    res.innerHTML = pintarAnalytics(r.data, d, h);
+  }
+  const delta = (a, b) => b ? `${a >= b ? '▲' : '▼'} ${Math.abs(Math.round((a - b) / b * 100))}% vs. período anterior` : (a ? 'Sin datos del período anterior' : '');
+  const pct = (n, t) => t ? Math.round(n / t * 100) + '%' : '0%';
+  function barras(items, etiqueta, alto = 90) {
+    const max = Math.max(1, ...items.map(i => i.v));
+    return `<div style="display:flex;align-items:flex-end;gap:${items.length > 40 ? 1 : 3}px;height:${alto}px">${items.map(i => `<div title="${esc(i.t)}" style="flex:1;min-width:1px;background:var(--primary);opacity:${i.v ? 1 : .15};border-radius:2px 2px 0 0;height:${Math.max(i.v ? 3 : 2, i.v / max * 100)}%"></div>`).join('')}</div>
+      ${etiqueta ? `<div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted-foreground);margin-top:4px">${etiqueta}</div>` : ''}`;
+  }
+  const csvBtn = k => `<button type="button" class="btn btn-ghost btn-sm" data-csv="${k}">Exportar CSV</button>`;
+  const bloque = (titulo, nota, cuerpo, csv) => `<section><div class="sec-head" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><h2>${titulo}</h2>${nota ? `<p>${nota}</p>` : ''}</div>${csv ? csvBtn(csv) : ''}</div>${cuerpo}</section>`;
+  const linkProd = p => `<a href="producto.html?cod=${encodeURIComponent(p.producto)}" target="_blank" rel="noopener"><b>${esc(p.producto)}</b></a> <span class="muted">${/^(calzado|ropa|accesorio|deporte)s?$/i.test(p.nombre || '') ? '' : esc(p.nombre || '')}</span>`;
+  function pintarAnalytics(x, d, h) {
+    const t = x.totales.actual, p = x.totales.anterior;
+    const kpi = [['Visitantes únicos', 'visitantes'], ['Sesiones', 'sesiones'], ['Páginas vistas', 'paginas'], ['Productos vistos', 'vistas_producto'], ['Agregados a cotizar', 'cotizaciones'], ['Cotizaciones enviadas', 'envios'], ['Clics en WhatsApp', 'wa'], ['Búsquedas', 'busquedas']];
+    // Días completos (con ceros) para el gráfico.
+    const porDia = Object.fromEntries(x.dias.map(r => [r.d, r])), serie = [];
+    for (let f = new Date(d); f < h; f = inicioDia(f, 1)) { const r = porDia[ymd(f)]; serie.push({ v: r ? r.sesiones : 0, t: `${f.toLocaleDateString('es-PY')}: ${r ? r.sesiones : 0} sesiones, ${r ? r.visitantes : 0} visitantes, ${r ? r.paginas : 0} páginas` }); }
+    const horas = Array.from({ length: 24 }, (_, i) => { const r = x.horas.find(q => q.h === i); return { v: r ? r.n : 0, t: `${i}:00 — ${r ? r.n : 0} páginas vistas` }; });
+    const sem = Array.from({ length: 7 }, (_, i) => { const r = x.semana.find(q => q.dow === i); return { v: r ? r.n : 0, t: `${DIAS_SEM[i]}: ${r ? r.n : 0} páginas vistas` }; });
+    const totalOrigen = x.origen.reduce((s, r) => s + r.n, 0), totalDisp = x.dispositivo.reduce((s, r) => s + r.n, 0), totalWa = x.wa.reduce((s, r) => s + r.n, 0);
+    const masVistos = [...x.productos].sort((a, b) => b.vistas - a.vistas).filter(r => r.vistas).slice(0, 20);
+    const masCotiz = [...x.productos].sort((a, b) => b.cotizados - a.cotizados).filter(r => r.cotizados).slice(0, 20);
+    const sinCotiz = x.productos.filter(r => r.vistas >= 3 && !r.cotizados).slice(0, 20);
+    const sinRes = x.busquedas.filter(r => r.sin).sort((a, b) => b.sin - a.sin).slice(0, 30);
+    const filtrosPor = dim => x.filtros.filter(f => f.dim === dim);
+    AN.csv = {
+      productos: [['Código', 'Producto', 'Marca', 'Vistas', 'Cotizados', 'Enviados'], ...x.productos.map(r => [r.producto, r.nombre, r.marca, r.vistas, r.cotizados, r.enviados])],
+      busquedas: [['Búsqueda', 'Veces', 'Sin resultados'], ...x.busquedas.map(r => [r.termino, r.n, r.sin])],
+      marcas: [['Marca', 'Vistas', 'Cotizados'], ...x.marcas.map(r => [r.marca, r.vistas, r.cotizados])],
+      filtros: [['Filtro', 'Valor', 'Veces'], ...x.filtros.map(r => [r.dim, r.valor, r.n])],
+      origen: [['Origen', 'Sesiones'], ...x.origen.map(r => [r.origen, r.n])],
+      paginas: [['Página', 'Vistas', 'Visitantes'], ...x.paginas.map(r => [r.pagina, r.n, r.visitantes])],
+      dias: [['Día', 'Sesiones', 'Visitantes', 'Páginas'], ...x.dias.map(r => [r.d, r.sesiones, r.visitantes, r.paginas])],
+    };
+    const prod = (lista, cols) => tabla([{ t: 'Producto' }, ...cols.map(c => ({ t: c[0], d: 1 }))], lista.map(r => [linkProd(r) + (r.marca ? ` · <span class="muted">${esc(r.marca)}</span>` : ''), ...cols.map(c => num(r[c[1]]))]), 'Todavía no hay datos en este período.');
+    return `<div class="stack">
+      <div class="grid g4">${kpi.map(([n, k]) => `<div class="card card-p stat"><p class="t">${n}</p><p class="v">${num(t[k])}</p><p class="n">${delta(t[k], p[k])}</p></div>`).join('')}</div>
+      ${bloque('Sesiones por día', 'Cada barra es un día; pasá el mouse para ver el detalle.', `<div class="card card-p">${barras(serie, `<span>${d.toLocaleDateString('es-PY')}</span><span>${inicioDia(h, -1).toLocaleDateString('es-PY')}</span>`, 110)}</div>`, 'dias')}
+      <div class="grid g2">
+        ${bloque('Horas de mayor actividad', 'Páginas vistas por hora del día (hora de Paraguay).', `<div class="card card-p">${barras(horas, '<span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>23 h</span>')}</div>`)}
+        ${bloque('Días de la semana', 'Páginas vistas por día.', `<div class="card card-p">${barras(sem, DIAS_SEM.map(s => `<span>${s}</span>`).join(''))}</div>`)}
+      </div>
+      <div class="grid g2">
+        ${bloque('Productos más vistos', 'Fichas abiertas. Tocá el código para ver el producto en la web.', prod(masVistos, [['Vistas', 'vistas'], ['Cotizados', 'cotizados']]), 'productos')}
+        ${bloque('Productos más cotizados', 'Los que más se agregan a la cotización; «Enviados» es cuántas veces terminaron en un PDF.', prod(masCotiz, [['Agregados', 'cotizados'], ['Enviados', 'enviados']]))}
+      </div>
+      ${bloque('Vistos pero nunca cotizados', 'Con 3 vistas o más y ninguna cotización: revisá foto, precio o stock.', prod(sinCotiz, [['Vistas', 'vistas']]))}
+      <div class="grid g2">
+        ${bloque('Marcas más vistas', 'Fichas abiertas y agregados a cotizar, por marca.', tabla([{ t: 'Marca' }, { t: 'Vistas', d: 1 }, { t: 'Cotizados', d: 1 }], x.marcas.slice(0, 20).map(r => [esc(r.marca), num(r.vistas), num(r.cotizados)]), 'Todavía no hay datos.'), 'marcas')}
+        ${bloque('Categorías más vistas', '', tabla([{ t: 'Categoría' }, { t: 'Vistas', d: 1 }], x.categorias.map(r => [esc(r.categoria), num(r.vistas)]), 'Todavía no hay datos.'))}
+      </div>
+      <div class="grid g2">
+        ${bloque('Qué se busca', 'Lo que la gente escribe en el buscador.', tabla([{ t: 'Búsqueda' }, { t: 'Veces', d: 1 }], x.busquedas.slice(0, 30).map(r => [esc(r.termino), num(r.n)]), 'Todavía no hay búsquedas.'), 'busquedas')}
+        ${bloque('Búsquedas sin resultados', 'Lo que buscan y no encuentran: pistas de productos o marcas que faltan.', tabla([{ t: 'Búsqueda' }, { t: 'Veces', d: 1 }], sinRes.map(r => [esc(r.termino), num(r.sin)]), 'Ninguna búsqueda quedó sin resultados.'))}
+      </div>
+      ${bloque('Filtros más usados', 'Cuántas veces se armó un listado con ese filtro (incluye entrar por el menú).', `<div class="grid g3">${['categoría', 'grupo', 'marca'].map(dim => `<div>${tabla([{ t: dim.charAt(0).toUpperCase() + dim.slice(1) }, { t: 'Veces', d: 1 }], filtrosPor(dim).slice(0, 10).map(r => [esc(r.valor), num(r.n)]), 'Sin datos.')}</div>`).join('')}</div>${filtrosPor('tipo').length ? `<div style="margin-top:14px">${tabla([{ t: 'Tipo' }, { t: 'Veces', d: 1 }], filtrosPor('tipo').slice(0, 10).map(r => [esc(r.valor), num(r.n)]))}</div>` : ''}`, 'filtros')}
+      <div class="grid g3">
+        ${bloque('De dónde llegan', 'Sesiones por origen.', tabla([{ t: 'Origen' }, { t: 'Sesiones', d: 1 }, { t: '%', d: 1 }], x.origen.map(r => [esc(r.origen), num(r.n), pct(r.n, totalOrigen)]), 'Sin datos.'), 'origen')}
+        ${bloque('Dispositivo', '', tabla([{ t: 'Tipo' }, { t: 'Sesiones', d: 1 }, { t: '%', d: 1 }], x.dispositivo.map(r => [esc({ movil: 'Celular', pc: 'Computadora', tablet: 'Tablet' }[r.dispositivo] || r.dispositivo), num(r.n), pct(r.n, totalDisp)]), 'Sin datos.'))}
+        ${bloque('Clics en WhatsApp', 'Desde qué botón.', tabla([{ t: 'Botón' }, { t: 'Clics', d: 1 }, { t: '%', d: 1 }], x.wa.map(r => [esc(r.lugar), num(r.n), pct(r.n, totalWa)]), 'Sin clics.'))}
+      </div>
+      ${bloque('Páginas más visitadas', '', tabla([{ t: 'Página' }, { t: 'Vistas', d: 1 }, { t: 'Visitantes', d: 1 }], x.paginas.map(r => [esc(r.pagina || ''), num(r.n), num(r.visitantes)]), 'Sin datos.'), 'paginas')}
+    </div>`;
+  }
+  function iniciarAnalytics() {
+    $('an-rango').addEventListener('change', e => { AN.rango = e.target.value; $('an-custom').style.display = AN.rango === 'custom' ? 'flex' : 'none'; if (AN.rango !== 'custom') cargarAnalytics(); });
+    ['an-desde', 'an-hasta'].forEach(i => $(i).addEventListener('change', e => { AN[i === 'an-desde' ? 'desde' : 'hasta'] = e.target.value; if (AN.desde && AN.hasta) cargarAnalytics(); }));
+    $('an-bots').addEventListener('change', e => { AN.bots = e.target.checked; cargarAnalytics(); });
+    $('an-int').addEventListener('change', e => { AN.internos = e.target.checked; cargarAnalytics(); });
+    $('an-act').addEventListener('click', cargarAnalytics);
+    $('an-marcar').addEventListener('click', e => { e.preventDefault(); localStorage.getItem('lc_interno') === '1' ? localStorage.removeItem('lc_interno') : localStorage.setItem('lc_interno', '1'); dibujar(); });
+    cargarAnalytics();
+  }
+  // Exportar a CSV (separado por «;» y con BOM para que Excel en español lo abra bien).
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-csv]'); if (!b || !AN.csv || !AN.csv[b.dataset.csv]) return;
+    const celda = v => { v = v == null ? '' : String(v); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    const txt = '﻿' + AN.csv[b.dataset.csv].map(f => f.map(celda).join(';')).join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' })); a.download = `analytics-${b.dataset.csv}-${ymd(new Date())}.csv`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  });
 
   // ---- Auditoría: cuenta productos y colores según las reglas vigentes ----
   async function auditar(d) {

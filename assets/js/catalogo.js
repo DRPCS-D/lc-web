@@ -73,6 +73,7 @@ configLista.then(function () {
       const html = tarjetas.map(cardApi).join('');
       if (mas) { $('grid').querySelectorAll('.sk-card').forEach(e => e.remove()); $('grid').insertAdjacentHTML('beforeend', html); } else $('grid').innerHTML = html;
       $('estado').textContent = '';
+      if (!mas) registrar();
       $('vacio').classList.toggle('hidden', mostradas > 0);
       $('grid').classList.toggle('hidden', mostradas === 0);
       pie();
@@ -83,6 +84,16 @@ configLista.then(function () {
     }
   }
 
+  // Estadísticas: cada vez que arranca un listado nuevo se anotan la búsqueda (con cuántos resultados dio) y los filtros activos.
+  function registrar() {
+    if (!window.lcTrack) return;
+    if (S.q) lcTrack('busqueda', { termino: S.q, resultados: mostradas });
+    S.cat.forEach(v => lcTrack('filtro', { dim: 'categoría', valor: CATEGORIAS[v] || v }));
+    S.tipos.forEach(v => lcTrack('filtro', { dim: 'tipo', valor: (TIPOS[v] && TIPOS[v].label) || v }));
+    S.grupos.forEach(v => lcTrack('filtro', { dim: 'grupo', valor: GRUPO_LABEL[v] || v }));
+    if (S.marca) lcTrack('filtro', { dim: 'marca', valor: S.marca });
+    if (S.orden !== 'vendidos') lcTrack('filtro', { dim: 'orden', valor: S.orden });
+  }
   const reset = () => { cargar(false); };
   const limpiar = () => { S.q = ''; S.cat = []; S.tipos = []; S.marca = ''; S.grupos = []; renderFiltros(); reset(); };
 
