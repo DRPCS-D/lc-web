@@ -10,21 +10,24 @@ const BOT = /(?<!cu)bot|crawl|spider|slurp|\+https?:\/\/|facebookexternalhit|met
 const dispositivo = ua => /ipad|tablet/i.test(ua) ? 'tablet' : /mobi|android|iphone/i.test(ua) ? 'movil' : 'pc';
 const TIPOS = new Set(['pagina', 'producto', 'cotizar', 'envio', 'envio_item', 'busqueda', 'filtro', 'wa']);
 
+// Nombres claros para los orígenes conocidos. Se prueban en orden: Gemini antes que Google.
+const SITIOS = [
+  [/chatgpt|chat\.openai/, 'ChatGPT'], [/perplexity/, 'Perplexity'], [/gemini\.google/, 'Gemini'], [/^claude\.ai$/, 'Claude'],
+  [/google\./, 'Google'], [/bing\./, 'Bing'], [/yahoo\./, 'Yahoo'], [/duckduckgo/, 'DuckDuckGo'], [/ecosia/, 'Ecosia'], [/yandex/, 'Yandex'],
+  [/facebook|fb\.com|fb\.me/, 'Facebook'], [/instagram/, 'Instagram'], [/whatsapp|wa\.me|(^|\.)wl\.co$/, 'WhatsApp'],
+  [/tiktok/, 'TikTok'], [/youtube|youtu\.be/, 'YouTube'], [/^t\.co$|twitter|^x\.com$/, 'X'],
+];
+// Abreviaturas que las apps agregan al enlace (utm_source).
+const ALIAS = { ig: 'Instagram', fb: 'Facebook', wa: 'WhatsApp', google: 'Google', bing: 'Bing', tiktok: 'TikTok', youtube: 'YouTube' };
+const conocido = h => (SITIOS.find(([re]) => re.test(h)) || [])[1];
+
 function origen(ref, utm) {
   const u = String(utm || '').toLowerCase().trim();
-  if (u) return u.slice(0, 40);
+  if (u) return ALIAS[u] || conocido(u) || u.slice(0, 40);
   let h = '';
   try { h = new URL(ref).hostname.toLowerCase(); } catch { return 'Directo'; }
   if (!h || /lacostasrl\.com\.py$|vercel\.app$|^localhost$/.test(h)) return 'Directo';
-  if (/google\./.test(h)) return 'Google';
-  if (/bing\.|yahoo\.|duckduckgo|ecosia|yandex/.test(h)) return 'Otros buscadores';
-  if (/facebook|fb\.com|fb\.me/.test(h)) return 'Facebook';
-  if (/instagram/.test(h)) return 'Instagram';
-  if (/whatsapp|wa\.me/.test(h)) return 'WhatsApp';
-  if (/tiktok/.test(h)) return 'TikTok';
-  if (/youtube|youtu\.be/.test(h)) return 'YouTube';
-  if (/^t\.co$|twitter|^x\.com$/.test(h)) return 'X';
-  return h.replace(/^www\./, '').slice(0, 60);
+  return conocido(h) || h.replace(/^www\./, '').slice(0, 60);
 }
 
 const leerCuerpo = req => new Promise(res => {
