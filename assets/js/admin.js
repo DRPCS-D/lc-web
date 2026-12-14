@@ -1108,8 +1108,10 @@
     const horas = Array.from({ length: 24 }, (_, i) => { const r = x.horas.find(q => q.h === i); return { v: r ? r.n : 0, t: `${i}:00 — ${r ? r.n : 0} páginas vistas` }; });
     const sem = Array.from({ length: 7 }, (_, i) => { const r = x.semana.find(q => q.dow === i); return { v: r ? r.n : 0, t: `${DIAS_SEM[i]}: ${r ? r.n : 0} páginas vistas` }; });
     const totalOrigen = x.origen.reduce((s, r) => s + r.n, 0), totalDisp = x.dispositivo.reduce((s, r) => s + r.n, 0), totalWa = x.wa.reduce((s, r) => s + r.n, 0);
-    const masVistos = [...x.productos].sort((a, b) => b.vistas - a.vistas).filter(r => r.vistas).slice(0, 20);
-    const masCotiz = [...x.productos].sort((a, b) => b.cotizados - a.cotizados).filter(r => r.cotizados).slice(0, 20);
+    // En empate va primero lo más reciente.
+    const reciente = (a, b, k) => String(b[k] || '').localeCompare(String(a[k] || ''));
+    const masVistos = [...x.productos].sort((a, b) => b.vistas - a.vistas || reciente(a, b, 'ultima')).filter(r => r.vistas).slice(0, 20);
+    const masCotiz = [...x.productos].sort((a, b) => b.cotizados - a.cotizados || reciente(a, b, 'ultima_cotizacion')).filter(r => r.cotizados).slice(0, 20);
     const sinCotiz = x.productos.filter(r => r.vistas >= 3 && !r.cotizados).slice(0, 20);
     const sinRes = x.busquedas.filter(r => r.sin).sort((a, b) => b.sin - a.sin).slice(0, 30);
     const filtrosPor = dim => x.filtros.filter(f => f.dim === dim);
