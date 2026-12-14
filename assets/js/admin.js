@@ -193,7 +193,7 @@
   const CLAVE_D = { subgrupos: 'subgrupos', categorias: 'categorias', tipos: 'tipos', banners: 'banners', marcas_cinta: 'marcas', marcas_grilla: 'grilla', marcas: 'marcasInfo', menu_items: 'menu', stock_minimo: 'stockMin', config: 'config', tipo_subgrupos: 'tipoSub', tipo_marcas: 'tipoMarcas' };
   const PK = { subgrupos: ['nombre'], tipos: ['clave'], categorias: ['clave'], stock_minimo: ['clave'], config: ['clave'], marcas_cinta: ['marca'], marcas_grilla: ['marca'], marcas: ['marca'], menu_items: ['id'], banners: ['id'], tipo_subgrupos: ['tipo', 'subgrupo'], tipo_marcas: ['tipo', 'marca'] };
   const NOMBRE_T = { subgrupos: 'Subgrupo', tipos: 'Tipo', categorias: 'Categoría', stock_minimo: 'Stock mínimo', config: 'Regla', marcas_cinta: 'Marca (cinta)', marcas_grilla: 'Marca (Nuestras marcas)', marcas: 'Marca (datos)', menu_items: 'Menú', banners: 'Banner', tipo_subgrupos: 'Tipo ↔ subgrupo', tipo_marcas: 'Tipo ↔ marca', admins: 'Administrador' };
-  const LISTAS = { marcas_cinta: { dato: 'marcas', de: 'la cinta' }, marcas_grilla: { dato: 'grilla', de: '«Nuestras marcas»' } };
+  const LISTAS = { marcas_cinta: { dato: 'marcas', de: 'la cinta' }, marcas_grilla: { dato: 'grilla', de: '«Nuestras marcas»' }, banners: { dato: 'banners', clave: 'id' } };
   const pkDe = (t, fila) => Object.fromEntries(PK[t].map(k => [k, fila[k]]));
   const mismo = (fila, pk) => Object.keys(pk).every(k => fila[k] === pk[k]);
   const quien = () => $('sesion-email').textContent;
@@ -293,26 +293,6 @@
   // Un solo manejador para todo el contenido del panel
   document.addEventListener('change', async e => {
     const el = e.target; if (!D || !el.closest('#contenido')) return;
-    if (el.dataset.subir === 'tile') {
-      const f = el.files[0]; if (!f) return; const clave = el.dataset.clave;
-      try {
-        const url = await subirImagen(f, CFG_TILE);
-        const cur = Object.assign({}, mapas(D).cfg.portada_tiles), viejo = cur[clave]; cur[clave] = url;
-        await guardarConfig('portada_tiles', cur); if (viejo) await delArchivo(viejo);
-        toast('Foto guardada.'); dibujar();
-      } catch (err) { toast(msg(err), true); el.value = ''; }
-      return;
-    }
-    if (el.dataset.subir === 'cambiar') {
-      const f = el.files[0]; if (!f) return; const id = Number(el.dataset.id);
-      try {
-        const col = el.dataset.col || 'imagen';
-        const url = await subirImagen(f, col === 'imagen' ? CFG_BANNER : CFG_BANNER_MOVIL); const viejo = D.banners.find(x => x.id === id);
-        await escribir('banners', 'update', { [col]: url }, { id }); if (viejo) await delArchivo(viejo[col]);
-        toast('Imagen cambiada.'); D = await cargarDatos(); dibujar();
-      } catch (err) { toast(msg(err), true); el.value = ''; }
-      return;
-    }
     if (el.dataset.tabla) cambioCelda(el);
     else if (el.dataset.accion === 'tipo-sub') cambioTipoSub(el);
     else if (el.dataset.accion) cambioRegla(el);
@@ -356,27 +336,6 @@
         if (D[dato].some(x => x.marca.trim().toLowerCase() === m.toLowerCase())) throw new Error('Esa marca ya está en esta lista.');
         const exacta = D.marcasApi.find(x => x.trim().toLowerCase() === m.toLowerCase());
         await escribir(tb, 'insert', { marca: exacta || m, orden: Math.max(0, ...D[dato].map(x => x.orden)) + 1, activo: true }); toast('Marca agregada.'); D = await cargarDatos(); dibujar();
-      } else if (acc === 'borrar-marca') {
-        const tb = b.dataset.lista;
-        if (!confirm(`¿Quitar «${b.dataset.marca}» de ${LISTAS[tb].de}? Se puede restaurar desde el Historial.`)) return;
-        await escribir(tb, 'delete', null, { marca: b.dataset.marca }); toast('Marca quitada.'); D = await cargarDatos(); dibujar();
-      } else if (acc === 'alta-banner') {
-        const f = $('nb-archivo').files[0]; if (!f) throw new Error('Elegí la imagen de escritorio (1920×750).');
-        const fm = $('nb-movil').files[0]; if (!fm) throw new Error('Elegí la imagen de celular (600×685).');
-        const href = $('nb-href').value.trim() || 'catalogo.html', alt = $('nb-alt').value.trim();
-        if (!alt) throw new Error('Escribí un texto alternativo (describe la imagen).');
-        const url = await subirImagen(f);
-        let movil; try { movil = await subirImagen(fm, CFG_BANNER_MOVIL); } catch (err) { await delArchivo(url); throw err; }
-        await escribir('banners', 'insert', { imagen: url, imagen_movil: movil, alt, href, orden: Math.max(0, ...D.banners.map(x => x.orden)) + 1, activo: true });
-        toast('Banner subido y activo.'); D = await cargarDatos(); dibujar();
-      } else if (acc === 'quitar-tile') {
-        const cur = Object.assign({}, mapas(D).cfg.portada_tiles), viejo = cur[b.dataset.clave];
-        if (!viejo) return; delete cur[b.dataset.clave];
-        await guardarConfig('portada_tiles', cur); await delArchivo(viejo); toast('Foto quitada.'); dibujar();
-      } else if (acc === 'borrar-banner') {
-        if (!confirm('¿Eliminar este banner? Las imágenes subidas se borran también; el historial conserva los datos pero no las imágenes.')) return;
-        const viejo = D.banners.find(x => x.id === Number(b.dataset.id));
-        await escribir('banners', 'delete', null, { id: Number(b.dataset.id) }); if (viejo) { await delArchivo(viejo.imagen); await delArchivo(viejo.imagen_movil); } toast('Banner eliminado.'); D = await cargarDatos(); dibujar();
       } else if (acc === 'borrar-menu') {
         const m = D.menu.find(x => x.id === Number(b.dataset.id)), n = D.menu.filter(x => x.padre_id === m.id).length;
         if (!confirm(`¿Eliminar «${m.etiqueta}»?${n ? ` También se eliminan sus ${n} submenús.` : ''} Se puede restaurar desde el Historial.`)) return;
@@ -428,25 +387,25 @@
     const tiposAct = [...d.tipos].sort((a, b) => a.orden - b.orden);
     const optsCat = d.categorias.map(c => [c.clave, c.etiqueta]);
     const filas = [...d.subgrupos].sort((a, b) => a.categoria.localeCompare(b.categoria) || a.nombre.localeCompare(b.nombre)).map(s => {
-      const pk = { nombre: s.nombre };
-      const tipos = tiposAct.map(t => `<label class="chk"><input type="checkbox" data-accion="tipo-sub" data-tipo="${esc(t.clave)}" data-sub="${esc(s.nombre)}" ${d.tipoSub.some(x => x.tipo === t.clave && x.subgrupo === s.nombre) ? 'checked' : ''}>${esc(t.etiqueta)}</label>`).join('');
-      return `<tr data-n="${esc(s.nombre.toLowerCase())}" data-c="${esc(s.categoria)}">
-        <td><b>${esc(s.nombre)}</b></td>
-        <td><select class="input sm" ${ed('subgrupos', pk, 'categoria', 'text')}>${opciones(optsCat, s.categoria)}</select></td>
-        <td>${sw(ed('subgrupos', pk, 'oculto', 'bool'), s.oculto)}</td>
-        <td><div class="chks">${tipos}</div></td>
-        <td>${entrada(ed('subgrupos', pk, 'nota', 'text'), s.nota, 'nota')}</td></tr>`;
+      const tipos = tiposAct.filter(t => d.tipoSub.some(x => x.tipo === t.clave && x.subgrupo === s.nombre)).map(t => t.etiqueta);
+      const detalle = [tipos.length ? `Tipos: ${tipos.join(', ')}` : 'Sin tipos', s.nota].filter(Boolean).join(' · ');
+      return `<div class="menu-fila banner-fila" data-n="${esc(s.nombre.toLowerCase())}" data-c="${esc(s.categoria)}">
+        <button type="button" class="banner-abrir" data-subgrupo="${esc(s.nombre)}" title="Editar">
+          <span class="banner-nombre"><b>${esc(s.nombre)}</b><span class="muted">${esc(detalle)}</span></span>
+          <span class="muted banner-vig">${esc(catEt[s.categoria] || s.categoria)}</span>${s.oculto ? insignia('Oculto', 'no') : insignia('Visible')}</button>
+        <button type="button" class="btn btn-outline btn-sm" data-subgrupo="${esc(s.nombre)}">Editar</button></div>`;
     }).join('');
     const alta = sinAsignar.length ? `<div class="alerta"><p style="font-weight:600">Subgrupos de la API sin asignar (${sinAsignar.length})</p><p class="muted" style="margin:2px 0 10px">La web los clasifica con las reglas de respaldo hasta que los agregues.</p>
       <div class="chips">${sinAsignar.map(s => `<span class="alta-sub"><b>${esc(s)}</b><select class="input sm" data-nueva="${esc(s)}">${opciones(optsCat, catDe(s))}</select><button class="btn btn-primary btn-sm" data-acc="alta-sub" data-nombre="${esc(s)}">Agregar</button></span>`).join('')}</div></div>` : '';
-    return `<div class="stack">${cabecera('', 'Subgrupos', `${d.subgrupos.length} subgrupos. Los cambios se guardan al instante y se ven en la web en unos minutos.`)}
+    return `<div class="stack">${cabecera('', 'Subgrupos', `${d.subgrupos.length} subgrupos. Tocá uno para editarlo; los cambios se ven en la web en unos minutos.`)}
       ${alta}
-      <div class="barra"><input id="f-buscar" class="input" placeholder="Buscar subgrupo…" style="max-width:280px"><select id="f-cat" class="input" style="max-width:200px"><option value="">Todas las categorías</option>${opciones(optsCat, '')}</select><span id="f-cuenta" class="muted"></span></div>
-      <div class="tabla"><table><thead><tr><th>Subgrupo</th><th>Categoría</th><th>Oculto</th><th>Tipos</th><th>Nota</th></tr></thead><tbody id="cuerpo-sub">${filas}</tbody></table></div></div>`;
+      <div class="barra"><input id="f-buscar" class="input" placeholder="Buscar subgrupo…" style="max-width:280px" value="${esc(SG.q)}"><select id="f-cat" class="input" style="max-width:200px"><option value="">Todas las categorías</option>${opciones(optsCat, SG.cat)}</select><span id="f-cuenta" class="muted"></span></div>
+      <div class="card menu-lista" id="cuerpo-sub">${filas || '<p class="vacio">Sin subgrupos.</p>'}</div></div>`;
   }
   function filtrarSubgrupos() {
-    const q = $('f-buscar').value.trim().toLowerCase(), c = $('f-cat').value; let n = 0;
-    document.querySelectorAll('#cuerpo-sub tr').forEach(tr => { const ok = (!q || tr.dataset.n.includes(q)) && (!c || tr.dataset.c === c); tr.classList.toggle('hidden', !ok); if (ok) n++; });
+    SG.q = $('f-buscar').value; SG.cat = $('f-cat').value; // se conservan al redibujar
+    const q = SG.q.trim().toLowerCase(), c = SG.cat; let n = 0;
+    document.querySelectorAll('#cuerpo-sub [data-n]').forEach(tr => { const ok = (!q || tr.dataset.n.includes(q)) && (!c || tr.dataset.c === c); tr.classList.toggle('hidden', !ok); if (ok) n++; });
     $('f-cuenta').textContent = `${n} de ${D.subgrupos.length}`;
   }
 
@@ -512,11 +471,12 @@
 
   // ---- Detalle de una marca (ventana) ----
   let MA = null; // estado de la marca que se está editando
-  function abrirMarca(marca) {
+  function abrirMarca(marca, lista) {
     const i = D.marcasInfo.find(m => m.marca.trim().toUpperCase() === marca.trim().toUpperCase()) || null;
+    if (i) marca = i.marca;
     const hallar = l => D[l].find(m => m.marca.trim().toUpperCase() === marca.trim().toUpperCase()) || null;
     const p = hallar('marcas'), g = hallar('grilla');
-    MA = { marca, info: i, cinta: p, grilla: g, archivo: null, quitarLogo: false };
+    MA = { marca, info: i, cinta: p, grilla: g, lista, archivo: null, quitarLogo: false };
     const cats = D.categorias.filter(c => c.clave !== 'otros').sort((a, b) => a.orden - b.orden);
     const aplica = i ? (i.categorias_talle || []) : ['calzado'];
     $('modal-cuerpo').innerHTML = `
@@ -536,15 +496,16 @@
             <label class="fila-sw field" style="padding-top:4px">${sw('id="ma-cinta"', !!(p && p.activo))}<span style="margin:0;font-size:14px;color:var(--foreground)">Mostrar en la cinta de logos</span></label>
             <label class="fila-sw field" style="padding-top:4px">${sw('id="ma-grilla"', !!(g && g.activo))}<span style="margin:0;font-size:14px;color:var(--foreground)">Mostrar en «Nuestras marcas»</span></label>
           </div>
-          <p class="muted" style="font-size:12px">El orden se cambia arrastrando, en Portada.</p>
+          <p class="muted" style="font-size:12px">El orden se cambia arrastrando el asa, en Portada.</p>
           <label class="field"><span>Nombre para mostrar en la portada</span><input id="ma-nombre" class="input" value="${esc((i && i.nombre_visible) || '')}" placeholder="${esc(marca)}"><small class="muted">Vacío = se usa el nombre del sistema.</small></label>
           <div class="ma-logo"><div id="ma-prev" class="ma-prev">${i && i.logo ? `<img src="${esc(i.logo)}" alt="">` : '<span class="muted">Sin logo</span>'}</div>
             <div><span class="lbl">Logo</span><p class="muted" style="font-size:12px;margin:2px 0 8px">PNG o WebP con fondo transparente, ancho mínimo 150 px, hasta 1 MB. Aparece en «Nuestras marcas» de la portada.</p>
               <div class="chips"><label class="btn btn-outline btn-sm">Elegir imagen<input id="ma-archivo" type="file" hidden accept="image/webp,image/png,image/jpeg"></label><button type="button" id="ma-quitar" class="btn btn-ghost btn-sm" ${i && i.logo ? '' : 'hidden'}>Quitar logo</button></div></div></div>
         </div>
       </div>
-      <div class="modal-pie"><button type="button" class="btn btn-ghost" data-modal="cerrar">Cancelar</button><button type="button" class="btn btn-primary" id="ma-guardar" data-modal="guardar">Guardar</button></div>`;
+      <div class="modal-pie">${lista ? `<button type="button" class="btn btn-ghost" style="margin-right:auto" data-modal="quitar-lista">Quitar de ${LISTAS[lista].de}</button>` : ''}<button type="button" class="btn btn-ghost" data-modal="cerrar">Cancelar</button><button type="button" class="btn btn-primary" id="ma-guardar" data-modal="guardar">Guardar</button></div>`;
     $('modal').classList.remove('hidden');
+    if (lista) document.querySelector('#modal [data-tab="portada"]').click();
     $('ma-archivo').addEventListener('change', e => {
       const f = e.target.files[0]; if (!f) return; MA.archivo = f; MA.quitarLogo = false;
       $('ma-prev').innerHTML = `<img src="${URL.createObjectURL(f)}" alt="">`; $('ma-quitar').hidden = false;
@@ -552,7 +513,7 @@
     $('ma-quitar').addEventListener('click', () => { MA.archivo = null; MA.quitarLogo = true; $('ma-archivo').value = ''; $('ma-prev').innerHTML = '<span class="muted">Sin logo</span>'; $('ma-quitar').hidden = true; });
   }
   let TS = null; // tipo cuyos subgrupos se están marcando
-  const cerrarMarca = () => { $('modal').classList.add('hidden'); MA = null; MN = null; if (TS) { TS = null; if (D) dibujar(); } };
+  const cerrarMarca = () => { $('modal').classList.add('hidden'); MA = null; MN = null; BN = null; CU = null; SB = null; if (TS) { TS = null; if (D) dibujar(); } };
   function abrirTipoSubs(clave) {
     const t = D.tipos.find(x => x.clave === clave); if (!t) return;
     TS = clave;
@@ -631,6 +592,14 @@
     document.querySelectorAll('.ts-lista .chk').forEach(l => { l.hidden = !!q && !l.dataset.n.includes(q); });
     document.querySelectorAll('.ts-grupo').forEach(g => { g.hidden = ![...g.querySelectorAll('.chk')].some(l => !l.hidden); });
   });
+  async function quitarDeLista() {
+    const tb = MA.lista, fila = tb === 'marcas_cinta' ? MA.cinta : MA.grilla; if (!fila) return;
+    if (!confirm(`¿Quitar «${fila.marca}» de ${LISTAS[tb].de}? Se puede restaurar desde el Historial.`)) return;
+    try {
+      await escribir(tb, 'delete', null, { marca: fila.marca });
+      toast('Marca quitada.'); cerrarMarca(); D = await cargarDatos(); dibujar();
+    } catch (e) { toast(msg(e), true); }
+  }
   async function guardarMarca() {
     const btn = $('ma-guardar'); btn.disabled = true;
     try {
@@ -655,10 +624,12 @@
     const tab = e.target.closest('[data-tab]');
     if (tab) { document.querySelectorAll('#modal .tab').forEach(t => t.classList.toggle('on', t === tab)); ['datos', 'portada'].forEach(k => $('tab-' + k).classList.toggle('hidden', k !== tab.dataset.tab)); }
     else if (e.target.id === 'modal' || e.target.closest('[data-modal=cerrar]')) cerrarMarca();
-    else if (e.target.closest('[data-modal=guardar]')) (MN ? guardarMenu() : guardarMarca());
+    else if (e.target.closest('[data-modal=guardar]')) (SB ? guardarSubgrupo() : CU ? guardarCuadro() : BN ? guardarBanner() : MN ? guardarMenu() : guardarMarca());
+    else if (e.target.closest('[data-modal=borrar-banner]')) borrarBanner();
+    else if (e.target.closest('[data-modal=quitar-lista]')) quitarDeLista();
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && (MA || MN)) cerrarMarca(); });
-  document.addEventListener('click', e => { const b = e.target.closest('[data-marca-editar]'); if (b && D) abrirMarca(b.dataset.marcaEditar); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && (MA || MN || BN || CU || SB)) cerrarMarca(); });
+  document.addEventListener('click', e => { const b = e.target.closest('[data-marca-editar]'); if (b && D) abrirMarca(b.dataset.marcaEditar, b.dataset.enLista); });
 
   // ---- Menú principal del sitio ----
   // Mismos 4 grupos que el filtro del catálogo: Unisex entra en Femenino y Masculino; Infantil unisex y Junior entran en Infantil.
@@ -792,7 +763,7 @@
   // Ordenar las marcas de la cinta y de «Nuestras marcas» arrastrando el asa.
   document.addEventListener('pointerdown', e => {
     const h = e.target.closest('.arrastre[data-lista]'); if (!h || !D || e.button > 0) return;
-    const tb = h.dataset.lista, dato = LISTAS[tb].dato, unidad = h.closest('.menu-fila'), cont = unidad.parentElement;
+    const tb = h.dataset.lista, dato = LISTAS[tb].dato, clave = LISTAS[tb].clave || 'marca', unidad = h.closest('.menu-fila'), cont = unidad.parentElement;
     e.preventDefault();
     const hermanos = () => [...cont.children].filter(el => el.dataset.mid);
     const antes = hermanos().map(el => el.dataset.mid).join('|');
@@ -810,14 +781,200 @@
       if (ev.type === 'pointercancel' || ev.type === 'blur' || marcas.join('|') === antes) { if (marcas.join('|') !== antes) { D = await cargarDatos(); dibujar(); } return; }
       try {
         for (let k = 0; k < marcas.length; k++) {
-          const it = D[dato].find(x => x.marca === marcas[k]);
-          if (it && it.orden !== k + 1) await escribir(tb, 'update', { orden: k + 1 }, { marca: marcas[k] });
+          const it = D[dato].find(x => String(x[clave]) === marcas[k]);
+          if (it && it.orden !== k + 1) await escribir(tb, 'update', { orden: k + 1 }, { [clave]: it[clave] });
         }
         toast('Orden guardado.');
       } catch (err) { toast('No se pudo guardar el orden: ' + (err.message || err), true); }
       D = await cargarDatos(); dibujar();
     };
     window.addEventListener('pointermove', mover); window.addEventListener('pointerup', fin); window.addEventListener('pointercancel', fin); window.addEventListener('blur', fin);
+  });
+
+  // Banners: lista con lo básico y ventana para editar cada uno.
+  let BN = null; // banner abierto en la ventana
+  const fechaCorta = f => f.split('-').reverse().join('/');
+  const hoyLocal = () => { const n = new Date(); return new Date(n - n.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+  function estadoBanner(b) {
+    if (!b.activo) return insignia('Oculto', 'no');
+    if (b.desde && b.desde > hoyLocal()) return insignia('Programado', 'no');
+    if (b.hasta && b.hasta < hoyLocal()) return insignia('Vencido', 'rojo');
+    return insignia('Visible');
+  }
+  const vigencia = b => b.desde && b.hasta ? `${fechaCorta(b.desde)} al ${fechaCorta(b.hasta)}` : b.desde ? `Desde ${fechaCorta(b.desde)}` : b.hasta ? `Hasta ${fechaCorta(b.hasta)}` : 'Siempre';
+  function listaBanners(d) {
+    const filas = [...d.banners].sort((a, b) => a.orden - b.orden).map(b => `<div class="menu-fila banner-fila" data-mid="${b.id}">
+        <span class="arrastre" data-lista="banners" title="Arrastrá para ordenar" aria-label="Arrastrar para ordenar"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg></span>
+        <button type="button" class="banner-abrir" data-banner="${b.id}" title="Editar"><img src="${esc(urlImg(b.imagen))}" alt="" loading="lazy">
+          <span class="banner-nombre"><b>${esc(b.alt)}</b>${b.imagen_movil ? '' : '<span class="muted">Falta la imagen de celular</span>'}</span>
+          <span class="muted banner-vig">${vigencia(b)}</span>${estadoBanner(b)}</button>
+        <button type="button" class="btn btn-outline btn-sm" data-banner="${b.id}">Editar</button></div>`).join('');
+    return `<div class="barra" style="margin-bottom:12px"><button type="button" class="btn btn-primary" data-banner="nuevo">Subir un banner nuevo</button></div>
+      <div class="card menu-lista">${filas || '<p class="vacio">Sin banners.</p>'}</div>`;
+  }
+  function abrirBanner(id) {
+    const b = id ? D.banners.find(x => x.id === id) : null; if (id && !b) return;
+    BN = { id: id || null };
+    const hueco = (idc, titulo, ayuda, url, clase) => `<div class="field"><span>${titulo}</span>
+      <div class="banner-prev ${clase}" id="${idc}-prev">${url ? `<img src="${esc(urlImg(url))}" alt="">` : '<span class="muted">Sin imagen</span>'}</div>
+      <input id="${idc}" type="file" class="input sm" style="padding-top:4px" accept="image/webp,image/png,image/jpeg" aria-label="${titulo}"><small class="muted">${ayuda}</small></div>`;
+    $('modal-cuerpo').innerHTML = `
+      <div class="modal-head"><div><p class="muted" style="font-size:12px">Banner de la portada</p><h2 style="font-size:18px">${b ? esc(b.alt) : 'Banner nuevo'}</h2></div><button type="button" class="btn btn-ghost btn-icon" data-modal="cerrar" aria-label="Cerrar">✕</button></div>
+      <div class="modal-body"><div class="form">
+        ${hueco('bn-pc', 'Imagen de escritorio (1920×750)', 'WebP, PNG o JPG, hasta 3 MB.', b && b.imagen, 'pc')}
+        ${hueco('bn-movil', 'Imagen de celular (600×685)', 'Hasta 1,5 MB. En 1200×1370 se ve más nítida.', b && b.imagen_movil, 'movil')}
+        <label class="field"><span>Texto alternativo</span><input id="bn-alt" class="input sm" placeholder="Ej.: Nueva colección Ramarim" value="${esc(b ? b.alt : '')}"><small class="muted">Describe la imagen; también es el nombre en la lista.</small></label>
+        <label class="field"><span>Enlace al hacer clic</span><input id="bn-href" class="input sm" value="${esc(b ? b.href : 'catalogo.html')}"></label>
+        <div class="grid g2"><label class="field"><span>Desde (opcional)</span><input id="bn-desde" type="date" class="input sm" value="${(b && b.desde) || ''}"></label><label class="field"><span>Hasta (opcional)</span><input id="bn-hasta" type="date" class="input sm" value="${(b && b.hasta) || ''}"></label></div>
+        <label style="display:flex;align-items:center;gap:10px">${sw('id="bn-activo"', b ? b.activo : true)}<span>Mostrar en la portada</span></label>
+      </div></div>
+      <div class="modal-pie">${b ? '<button type="button" class="btn btn-ghost" style="margin-right:auto" data-modal="borrar-banner">Eliminar</button>' : ''}<button type="button" class="btn btn-ghost" data-modal="cerrar">Cancelar</button><button type="button" class="btn btn-primary" id="bn-guardar" data-modal="guardar">Guardar</button></div>`;
+    for (const idc of ['bn-pc', 'bn-movil']) $(idc).addEventListener('change', e => {
+      const f = e.target.files[0]; if (f) $(idc + '-prev').innerHTML = `<img src="${URL.createObjectURL(f)}" alt="">`;
+    });
+    $('modal').classList.remove('hidden'); if (!b) $('bn-alt').focus();
+  }
+  async function guardarBanner() {
+    const btn = $('bn-guardar'); btn.disabled = true;
+    const subidas = [];
+    try {
+      const actual = BN.id ? D.banners.find(x => x.id === BN.id) : null;
+      const alt = $('bn-alt').value.trim(), href = $('bn-href').value.trim() || 'catalogo.html';
+      const desde = $('bn-desde').value || null, hasta = $('bn-hasta').value || null;
+      const pc = $('bn-pc').files[0], movil = $('bn-movil').files[0];
+      if (!actual && !pc) throw new Error('Elegí la imagen de escritorio (1920×750).');
+      if (!actual && !movil) throw new Error('Elegí la imagen de celular (600×685).');
+      if (!alt) throw new Error('Escribí un texto alternativo (describe la imagen).');
+      if (!enlaceSeguro(href)) throw new Error('El enlace no es válido: usá una página del sitio o una dirección https://.');
+      if (desde && hasta && desde > hasta) throw new Error('La fecha «desde» es posterior a «hasta».');
+      const valores = { alt, href, desde, hasta, activo: $('bn-activo').checked };
+      if (pc) subidas.push(valores.imagen = await subirImagen(pc, CFG_BANNER));
+      if (movil) subidas.push(valores.imagen_movil = await subirImagen(movil, CFG_BANNER_MOVIL));
+      if (actual) await escribir('banners', 'update', valores, { id: actual.id });
+      else await escribir('banners', 'insert', { ...valores, orden: Math.max(0, ...D.banners.map(x => x.orden)) + 1 });
+      subidas.length = 0;
+      if (actual && valores.imagen) await delArchivo(actual.imagen);
+      if (actual && valores.imagen_movil) await delArchivo(actual.imagen_movil);
+      toast('Banner guardado.'); cerrarMarca(); D = await cargarDatos(); dibujar();
+    } catch (e) {
+      for (const u of subidas) await delArchivo(u);
+      toast(msg(e), true); btn.disabled = false;
+    }
+  }
+  async function borrarBanner() {
+    const b = BN && D.banners.find(x => x.id === BN.id); if (!b) return;
+    if (!confirm('¿Eliminar este banner? Las imágenes subidas se borran también; el historial conserva los datos pero no las imágenes.')) return;
+    try {
+      await escribir('banners', 'delete', null, { id: b.id }); await delArchivo(b.imagen); await delArchivo(b.imagen_movil);
+      toast('Banner eliminado.'); cerrarMarca(); D = await cargarDatos(); dibujar();
+    } catch (e) { toast(msg(e), true); }
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('#contenido [data-banner]');
+    if (b && D) abrirBanner(Number(b.dataset.banner) || null);
+  });
+
+  // Cuadros de «Compra por categoría»: misma lista y ventana que los banners.
+  let CU = null; // cuadro abierto en la ventana
+  function listaCuadros(d) {
+    const { cfg } = mapas(d), fotos = cfg.portada_tiles || {}, enlaces = cfg.portada_enlaces || {};
+    const filas = TILES.map(([k, n, med, def]) => `<div class="menu-fila banner-fila">
+        <button type="button" class="banner-abrir" data-cuadro="${k}" title="Editar">${fotos[k] ? `<img src="${esc(urlImg(fotos[k]))}" alt="" loading="lazy">` : '<span class="cuadro-vacio"></span>'}
+          <span class="banner-nombre"><b>${n}</b><span class="muted">Lleva a: ${esc(enlaces[k] || def)}</span></span>
+          ${fotos[k] ? '' : insignia('Sin foto', 'no')}</button>
+        <button type="button" class="btn btn-outline btn-sm" data-cuadro="${k}">Editar</button></div>`).join('');
+    return `<div class="card menu-lista">${filas}</div>`;
+  }
+  function abrirCuadro(clave) {
+    const t = TILES.find(x => x[0] === clave); if (!t) return;
+    const [k, n, med, def] = t, { cfg } = mapas(D), foto = (cfg.portada_tiles || {})[k], enlace = (cfg.portada_enlaces || {})[k] || '';
+    CU = { clave: k, quitar: false };
+    const sinFoto = '<span class="muted">Sin foto (fondo de color)</span>';
+    $('modal-cuerpo').innerHTML = `
+      <div class="modal-head"><div><p class="muted" style="font-size:12px">Cuadro de categoría</p><h2 style="font-size:18px">${n}</h2></div><button type="button" class="btn btn-ghost btn-icon" data-modal="cerrar" aria-label="Cerrar">✕</button></div>
+      <div class="modal-body"><div class="form">
+        <div class="field"><span>Foto de fondo (ideal ${med} px)</span>
+          <div class="banner-prev cuadro" id="cu-prev">${foto ? `<img src="${esc(urlImg(foto))}" alt="">` : sinFoto}</div>
+          <input id="cu-foto" type="file" class="input sm" style="padding-top:4px" accept="image/webp,image/png,image/jpeg" aria-label="Foto de fondo"><small class="muted">WebP, PNG o JPG, hasta 1,5 MB. La web le agrega un degradado oscuro para que el texto se lea.</small>
+          <button type="button" class="btn btn-ghost btn-sm" id="cu-quitar" style="margin-top:6px" ${foto ? '' : 'hidden'}>Quitar foto</button></div>
+        <label class="field"><span>Lleva a</span><input id="cu-enlace" class="input sm" value="${esc(enlace)}" placeholder="${esc(def)}"><small class="muted">Copiá la dirección de la página a la que querés ir (por ejemplo, el catálogo ya filtrado). Vacío, usa la que se ve en gris.</small></label>
+      </div></div>
+      <div class="modal-pie"><button type="button" class="btn btn-ghost" data-modal="cerrar">Cancelar</button><button type="button" class="btn btn-primary" id="cu-guardar" data-modal="guardar">Guardar</button></div>`;
+    $('cu-foto').addEventListener('change', e => {
+      const f = e.target.files[0]; if (!f) return; CU.quitar = false;
+      $('cu-prev').innerHTML = `<img src="${URL.createObjectURL(f)}" alt="">`; $('cu-quitar').hidden = false;
+    });
+    $('cu-quitar').addEventListener('click', () => { CU.quitar = true; $('cu-foto').value = ''; $('cu-prev').innerHTML = sinFoto; $('cu-quitar').hidden = true; });
+    $('modal').classList.remove('hidden');
+  }
+  async function guardarCuadro() {
+    const btn = $('cu-guardar'); btn.disabled = true;
+    let subida = null;
+    try {
+      const k = CU.clave, cfg = mapas(D).cfg;
+      // Se acepta una página de la web o una dirección https; de la web propia se guarda solo la parte final.
+      const enlace = $('cu-enlace').value.trim().replace(/^(https?:\/\/)?(www\.)?(lacostasrl\.com\.py|lacostasrl\.vercel\.app|localhost:\d+)\/?/i, '').replace(/^\//, '');
+      if (enlace && !enlaceSeguro(enlace)) throw new Error('El enlace no es válido: usá una página del sitio o una dirección https://.');
+      const enlaces = Object.assign({}, cfg.portada_enlaces);
+      if ((enlaces[k] || '') !== enlace) {
+        if (enlace) enlaces[k] = enlace; else delete enlaces[k];
+        await guardarConfig('portada_enlaces', enlaces);
+      }
+      const fotos = Object.assign({}, cfg.portada_tiles), vieja = fotos[k], archivo = $('cu-foto').files[0];
+      if (archivo || (CU.quitar && vieja)) {
+        if (archivo) fotos[k] = subida = await subirImagen(archivo, CFG_TILE); else delete fotos[k];
+        await guardarConfig('portada_tiles', fotos);
+        subida = null;
+        if (vieja) await delArchivo(vieja);
+      }
+      toast('Cuadro guardado.'); cerrarMarca(); dibujar();
+    } catch (e) {
+      if (subida) await delArchivo(subida);
+      toast(msg(e), true); btn.disabled = false;
+    }
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('#contenido [data-cuadro]');
+    if (b && D) abrirCuadro(b.dataset.cuadro);
+  });
+
+  // Subgrupos: ventana para editar cada uno.
+  const SG = { q: '', cat: '' }; // filtros de la lista
+  let SB = null; // subgrupo abierto en la ventana
+  function abrirSubgrupo(nombre) {
+    const s = D.subgrupos.find(x => x.nombre === nombre); if (!s) return;
+    SB = { nombre };
+    const tipos = [...D.tipos].sort((a, b) => a.orden - b.orden);
+    $('modal-cuerpo').innerHTML = `
+      <div class="modal-head"><div><p class="muted" style="font-size:12px">Subgrupo</p><h2 style="font-size:18px">${esc(nombre)}</h2></div><button type="button" class="btn btn-ghost btn-icon" data-modal="cerrar" aria-label="Cerrar">✕</button></div>
+      <div class="modal-body"><div class="form">
+        <label class="field"><span>Categoría</span><select id="sb-cat" class="input">${opciones(D.categorias.map(c => [c.clave, c.etiqueta]), s.categoria)}</select></label>
+        <div class="field"><span>Tipos</span><div class="chks">${tipos.map(t => `<label class="chk"><input type="checkbox" name="sb-tipo" value="${esc(t.clave)}" ${D.tipoSub.some(x => x.tipo === t.clave && x.subgrupo === nombre) ? 'checked' : ''}>${esc(t.etiqueta)}</label>`).join('') || '<span class="muted">No hay tipos creados.</span>'}</div></div>
+        <label class="field"><span>Nota interna (no se publica)</span><input id="sb-nota" class="input" value="${esc(s.nota || '')}"></label>
+        <label style="display:flex;align-items:center;gap:10px">${sw('id="sb-visible"', !s.oculto)}<span>Mostrar sus productos en la web</span></label>
+      </div></div>
+      <div class="modal-pie"><button type="button" class="btn btn-ghost" data-modal="cerrar">Cancelar</button><button type="button" class="btn btn-primary" id="sb-guardar" data-modal="guardar">Guardar</button></div>`;
+    $('modal').classList.remove('hidden');
+  }
+  async function guardarSubgrupo() {
+    const btn = $('sb-guardar'); btn.disabled = true;
+    try {
+      const nombre = SB.nombre, s = D.subgrupos.find(x => x.nombre === nombre);
+      const valores = { categoria: $('sb-cat').value, oculto: !$('sb-visible').checked, nota: $('sb-nota').value.trim() };
+      if (valores.categoria !== s.categoria || valores.oculto !== !!s.oculto || valores.nota !== (s.nota || '')) await escribir('subgrupos', 'update', valores, { nombre });
+      const quiere = new Set([...document.querySelectorAll('[name=sb-tipo]:checked')].map(x => x.value));
+      const tiene = new Set(D.tipoSub.filter(x => x.subgrupo === nombre).map(x => x.tipo));
+      for (const tipo of quiere) if (!tiene.has(tipo)) await escribir('tipo_subgrupos', 'insert', { tipo, subgrupo: nombre });
+      for (const tipo of tiene) if (!quiere.has(tipo)) await escribir('tipo_subgrupos', 'delete', null, { tipo, subgrupo: nombre });
+      toast('Subgrupo guardado.'); cerrarMarca(); D = await cargarDatos(); dibujar();
+    } catch (e) {
+      toast(msg(e), true); btn.disabled = false;
+      D = await cargarDatos(); // por si una parte alcanzó a guardarse
+    }
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('#contenido [data-subgrupo]');
+    if (b && D) abrirSubgrupo(b.dataset.subgrupo);
   });
 
   function vContacto(d) {
@@ -834,7 +991,7 @@
   const CFG_BANNER_MOVIL = { bucket: 'banners', max: 1536 * 1024, minAncho: 600, ratio: [0.75, 1.05], pista: 'La medida es 600×685 px (o 1200×1370).', nombre: 'La imagen de celular' };
   const CFG_LOGO = { bucket: 'marcas', max: 1024 * 1024, minAncho: 150, ratio: [0.3, 6], pista: 'Usá al menos 150 px de ancho.', nombre: 'El logo' };
   const CFG_TILE = { bucket: 'banners', max: 1536 * 1024, minAncho: 600, ratio: [1.2, 4.5], pista: 'Usá al menos 600 px de ancho; ideal 1300×360 para Calzados y 640×360 para el resto.', nombre: 'La imagen' };
-  const TILES = [['calzado', 'Calzados', '1300×360'], ['ropa', 'Ropa', '640×360'], ['accesorio', 'Accesorios', '640×360'], ['femenino', 'Femenino', '640×360'], ['masculino', 'Masculino', '640×360'], ['infantil', 'Infantil', '640×360'], ['deportes', 'Deportes', '640×360']];
+  const TILES = [['calzado', 'Calzados', '1300×360', 'catalogo.html?cat=calzado'], ['ropa', 'Ropa', '640×360', 'catalogo.html?cat=ropa'], ['accesorio', 'Accesorios', '640×360', 'catalogo.html?cat=accesorio'], ['femenino', 'Femenino', '640×360', 'catalogo.html?grupo=FEMENINO'], ['masculino', 'Masculino', '640×360', 'catalogo.html?grupo=MASCULINO'], ['infantil', 'Infantil', '640×360', 'catalogo.html?grupo=INFANTIL'], ['deportes', 'Deportes', '640×360', 'catalogo.html?tipo=deportes']];
   const urlImg = u => (/^https?:|^\//.test(u) ? u : '/' + u);
   const delArchivo = async url => { const m = /\/object\/public\/(banners|marcas)\/(.+)$/.exec(url || ''); if (m) await sb.storage.from(m[1]).remove([decodeURIComponent(m[2])]); };
   // Valida (tipo, peso, medidas) y sube al bucket público; devuelve la URL.
@@ -851,32 +1008,41 @@
     return sb.storage.from(cfg.bucket).getPublicUrl(ruta).data.publicUrl;
   }
 
-  function vPortada(d) {
-    const banners = tabla(['Escritorio (1920×750)', 'Celular (600×685)', 'Texto alternativo', 'Enlace', 'Orden', 'Desde', 'Hasta', 'Activo', ''],
-      [...d.banners].sort((a, b) => a.orden - b.orden).map(b => { const pk = { id: b.id }; return [`<div class="mini-banner"><img src="${esc(urlImg(b.imagen))}" alt="" loading="lazy"><label class="btn btn-outline btn-sm">Cambiar<input type="file" hidden accept="image/webp,image/png,image/jpeg" data-subir="cambiar" data-id="${b.id}"></label></div>`, `<div class="mini-banner movil">${b.imagen_movil ? `<img src="${esc(urlImg(b.imagen_movil))}" alt="" loading="lazy">` : '<span class="muted" style="font-size:12px">Falta: se muestra la de escritorio</span>'}<label class="btn btn-outline btn-sm">${b.imagen_movil ? 'Cambiar' : 'Subir'}<input type="file" hidden accept="image/webp,image/png,image/jpeg" data-subir="cambiar" data-col="imagen_movil" data-id="${b.id}"></label></div>`, entrada(ed('banners', pk, 'alt', 'text'), b.alt), entrada(ed('banners', pk, 'href', 'text') + ' data-req="1"', b.href), entrada(ed('banners', pk, 'orden', 'int'), b.orden, 'num'), `<input class="input sm" type="date" ${ed('banners', pk, 'desde', 'date')} value="${b.desde || ''}">`, `<input class="input sm" type="date" ${ed('banners', pk, 'hasta', 'date')} value="${b.hasta || ''}">`, sw(ed('banners', pk, 'activo', 'bool'), b.activo), `<button class="btn btn-ghost btn-sm" data-acc="borrar-banner" data-id="${b.id}">Eliminar</button>`]; }), 'Sin banners.')
-      + `<div class="card card-p" style="margin-top:14px"><p style="font-weight:600">Subir un banner nuevo</p><p class="muted" style="margin:2px 0 12px;font-size:12px">Cada banner lleva dos imágenes WebP/PNG/JPG: escritorio 1920×750 px (hasta 3 MB) y celular 600×685 px (hasta 1,5 MB). Para que la de celular se vea más nítida podés subirla en 1200×1370.</p><div class="grid g2"><label class="field"><span>Imagen escritorio (1920×750)</span><input id="nb-archivo" type="file" class="input sm" style="padding-top:4px" accept="image/webp,image/png,image/jpeg"></label><label class="field"><span>Imagen celular (600×685)</span><input id="nb-movil" type="file" class="input sm" style="padding-top:4px" accept="image/webp,image/png,image/jpeg"></label><label class="field"><span>Texto alternativo</span><input id="nb-alt" class="input sm" placeholder="Ej.: Nueva colección Ramarim"></label><label class="field"><span>Enlace al hacer clic</span><input id="nb-href" class="input sm" value="catalogo.html"></label></div><p style="margin-top:12px"><button class="btn btn-primary" data-acc="alta-banner">Subir banner</button></p></div>`;
-    const tl = mapas(d).cfg.portada_tiles || {};
-    const tiles = tabla(['Cuadro', 'Foto de fondo', ''], TILES.map(([k, n, med]) => [`<b>${n}</b><br><span class="muted" style="font-size:12px">Ideal ${med} px</span>`,
-      tl[k] ? `<div class="mini-banner"><img src="${esc(urlImg(tl[k]))}" alt="" loading="lazy"></div>` : '<span class="muted">Sin foto (fondo de color)</span>',
-      `<label class="btn btn-outline btn-sm">${tl[k] ? 'Cambiar' : 'Subir foto'}<input type="file" hidden accept="image/webp,image/png,image/jpeg" data-subir="tile" data-clave="${k}"></label> ${tl[k] ? `<button class="btn btn-ghost btn-sm" data-acc="quitar-tile" data-clave="${k}">Quitar</button>` : ''}`]));
+  // Portada: una pestaña por sección.
+  let PT = 'banners';
+  const ASA = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg>';
+  function listaMarcas(d, tb) {
+    const dato = LISTAS[tb].dato, filas = [...d[dato]].sort((a, b) => a.orden - b.orden);
     const infoM = Object.fromEntries(d.marcasInfo.map(m => [m.marca.trim().toUpperCase(), m]));
-    const lista = (tb, titulo, ayuda) => {
-      const dato = LISTAS[tb].dato, filas = [...d[dato]].sort((a, b) => a.orden - b.orden);
-      const usadas = new Set(d[dato].map(x => x.marca.trim().toUpperCase()));
-      const opciones = [...new Set(d.marcasApi)].filter(x => !usadas.has(x.trim().toUpperCase()) && !/MUESTRA|\.MP$/i.test(x)).sort((a, b) => a.localeCompare(b));
-      const html = filas.map(m => { const pk = { marca: m.marca }, lg = (infoM[m.marca.trim().toUpperCase()] || {}).logo;
-        return `<div class="menu-fila" data-mid="${esc(m.marca)}"><span class="arrastre" data-lista="${tb}" title="Arrastrá para ordenar" aria-label="Arrastrar para ordenar"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg></span>
-          <div class="menu-info" style="display:flex;align-items:center;gap:10px">${lg ? `<img class="logo-mini" src="${esc(lg)}" alt="" loading="lazy">` : '<span class="logo-mini vacio"></span>'}<b>${esc(m.marca)}</b>${lg ? '' : ' <span class="muted">sin logo</span>'}</div>
-          <div class="menu-acc">${sw(ed(tb, pk, 'activo', 'bool'), m.activo)}<button class="btn btn-ghost btn-sm" data-acc="borrar-marca" data-lista="${tb}" data-marca="${esc(m.marca)}">Quitar</button></div></div>`; }).join('');
-      return seccion(`${titulo} (${filas.filter(m => m.activo).length} activas)`, `<div class="card menu-lista" data-lista="${tb}">${html || '<p class="vacio">Sin marcas.</p>'}</div>
-        <div class="barra" style="margin-top:12px"><input id="nm-${tb}" class="input" list="dl-${tb}" placeholder="Agregar marca (elegí o escribí como figura en el sistema)" style="max-width:380px"><datalist id="dl-${tb}">${opciones.map(x => `<option value="${esc(x)}">`).join('')}</datalist><button class="btn btn-primary" data-acc="alta-marca" data-lista="${tb}">Agregar marca</button></div>`, ayuda);
-    };
-    return `<div class="stack">${cabecera('', 'Portada', 'Banners, cinta de marcas y «Nuestras marcas» de la página de inicio. Los cambios se guardan al instante.')}
-      ${seccion('Banners', banners, 'Fuera de las fechas «desde» y «hasta» el banner no se muestra. Para el cambio de la web alcanza con subir uno nuevo y desactivar el viejo.')}
-      ${seccion('Cuadros de categorías', tiles, 'Foto de fondo de cada cuadro de «Compra por categoría». WebP, PNG o JPG, hasta 1,5 MB. La web le agrega un degradado oscuro para que el texto se lea. Sin foto, el cuadro queda de color.')}
-      ${lista('marcas_cinta', 'Cinta de marcas', 'La franja de logos que corre bajo el banner. Arrastrá el asa para cambiar el orden; el interruptor la oculta sin borrarla. Usa el logo cargado en la pestaña Marcas.')}
-      ${lista('marcas_grilla', 'Nuestras marcas', 'Los cuadros con logos de la portada y de /empresa. Es independiente de la cinta.')}</div>`;
+    const usadas = new Set(d[dato].map(x => x.marca.trim().toUpperCase()));
+    const opciones = [...new Set(d.marcasApi)].filter(x => !usadas.has(x.trim().toUpperCase()) && !/MUESTRA|\.MP$/i.test(x)).sort((a, b) => a.localeCompare(b));
+    const html = filas.map(m => {
+      const i = infoM[m.marca.trim().toUpperCase()] || {}, attrs = `data-marca-editar="${esc(m.marca)}" data-en-lista="${tb}"`;
+      return `<div class="menu-fila banner-fila" data-mid="${esc(m.marca)}"><span class="arrastre" data-lista="${tb}" title="Arrastrá para ordenar" aria-label="Arrastrar para ordenar">${ASA}</span>
+        <button type="button" class="banner-abrir marca" ${attrs} title="Editar">${i.logo ? `<img src="${esc(i.logo)}" alt="" loading="lazy">` : '<span class="logo-vacio"></span>'}
+          <span class="banner-nombre"><b>${esc(m.marca)}</b>${i.logo ? '' : '<span class="muted">Sin logo</span>'}</span>
+          ${i.oculta ? insignia('Marca inactiva', 'rojo') : m.activo ? insignia('Visible') : insignia('Oculta', 'no')}</button>
+        <button type="button" class="btn btn-outline btn-sm" ${attrs}>Editar</button></div>`; }).join('');
+    return `<div class="barra" style="margin-bottom:12px"><input id="nm-${tb}" class="input" list="dl-${tb}" placeholder="Agregar marca (elegí o escribí como figura en el sistema)" style="max-width:380px"><datalist id="dl-${tb}">${opciones.map(x => `<option value="${esc(x)}">`).join('')}</datalist><button class="btn btn-primary" data-acc="alta-marca" data-lista="${tb}">Agregar marca</button></div>
+      <div class="card menu-lista" data-lista="${tb}">${html || '<p class="vacio">Sin marcas.</p>'}</div>`;
   }
+  function vPortada(d) {
+    const pestanas = [
+      ['banners', 'Banners', 'Arrastrá el asa para cambiar el orden. Tocá un banner para editarlo: imágenes, enlace, fechas y si se muestra.', () => listaBanners(d)],
+      ['cuadros', 'Cuadros de categorías', 'Los cuadros de «Compra por categoría». Tocá uno para cambiar su foto o a dónde lleva.', () => listaCuadros(d)],
+      ['marcas_cinta', 'Cinta de marcas', 'La franja de logos que corre bajo el banner. Arrastrá el asa para cambiar el orden y tocá una marca para editarla.', () => listaMarcas(d, 'marcas_cinta')],
+      ['marcas_grilla', 'Nuestras marcas', 'Los cuadros con logos de la portada y de /empresa. Es independiente de la cinta.', () => listaMarcas(d, 'marcas_grilla')]];
+    const [, , nota, cuerpo] = pestanas.find(p => p[0] === PT) || pestanas[0];
+    return `<div class="stack">${cabecera('', 'Portada', 'Las secciones de la página de inicio. Los cambios se ven en la web en unos minutos.')}
+      <div class="tabs pagina" role="tablist">${pestanas.map(([k, n]) => `<button type="button" role="tab" aria-selected="${k === PT}" class="tab ${k === PT ? 'on' : ''}" data-ptab="${k}">${n}</button>`).join('')}</div>
+      <section><p class="muted" style="margin-bottom:12px">${nota}</p>${cuerpo()}</section></div>`;
+  }
+  document.addEventListener('click', e => {
+    const t = e.target.closest('#contenido [data-ptab]'); if (!t || !D) return;
+    PT = t.dataset.ptab; dibujar();
+    // En el celular las pestañas se desplazan: dejar a la vista la elegida.
+    const tab = document.querySelector('#contenido .tab.on'); if (tab) tab.parentElement.scrollLeft = tab.offsetLeft - tab.parentElement.offsetLeft - 24;
+  });
 
   function vHistorial(d) {
     const filas = d.hist.map(h => {

@@ -27,8 +27,9 @@ configLista.then(function () {
     go(0); reiniciar();
   })();
 
-  // Fotos de fondo de los cuadros de categorías (panel > Portada). Sin foto queda el fondo de color.
+  // Enlace y foto de fondo de los cuadros de categorías (panel > Portada). Sin cargar, queda el de index.html y el fondo de color.
   document.querySelectorAll('[data-tile]').forEach(a => {
+    const enlace = (CONFIG.enlaces || {})[a.dataset.tile]; if (enlace) a.setAttribute('href', enlace);
     const url = (CONFIG.tiles || {})[a.dataset.tile]; if (!url) return;
     const img = new Image(); img.alt = ''; img.className = 'tile-bg'; img.loading = 'lazy'; img.decoding = 'async'; img.src = url;
     const sombra = document.createElement('span'); sombra.className = 'tile-sombra';
