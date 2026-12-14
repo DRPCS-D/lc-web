@@ -28,7 +28,7 @@
     const navMDe = menu => menu.map((it, i) => {
       const cls = `font-bold uppercase tracking-wider text-sm ${esActivo(it.href) ? 'text-accent' : 'text-white'}`;
       if (!it.hijos.length) return `<a href="${esc(it.href)}" class="block py-3 border-b border-white/15 ${cls}">${esc(it.etiqueta)}</a>`;
-      return `<div class="border-b border-white/15"><div class="flex items-center justify-between"><a href="${esc(it.href)}" class="flex-1 py-3 ${cls}">${esc(it.etiqueta)}</a><button type="button" data-sub="${i}" aria-expanded="false" aria-label="Ver ${esc(it.etiqueta)}" class="p-3 text-white">${CHEV}</button></div>
+      return `<div class="border-b border-white/15"><div class="flex items-center"><a href="${esc(it.href)}" class="py-3 pr-3 ${cls}">${esc(it.etiqueta)}</a><button type="button" data-sub="${i}" aria-expanded="false" aria-label="Ver ${esc(it.etiqueta)}" class="flex-1 self-stretch flex items-center justify-end p-3 text-white">${CHEV}</button></div>
         <div id="sub-m-${i}" class="hidden pb-2 pl-3">${it.hijos.map(h => `<a href="${esc(h.href)}" class="block py-2 text-sm text-white/90">${esc(h.etiqueta)}</a>`).join('')}</div></div>`;
     }).join('');
     const pintarMenu = () => {
@@ -44,7 +44,7 @@
       </div>
       <header class="sticky top-0 z-50 bg-brand shadow-md">
         <div class="relative max-w-7xl mx-auto px-4 h-[68px] flex items-center justify-between gap-4">
-          <button id="menu-btn" type="button" aria-label="Abrir menú" aria-expanded="false" class="xl:hidden md:order-last p-1 -ml-1 md:ml-0 text-white flex"><span class="material-symbols-outlined text-[30px]">menu</span></button>
+          <button id="menu-btn" type="button" aria-label="Abrir menú" aria-expanded="false" class="xl:hidden p-1 -ml-1 text-white flex"><span class="material-symbols-outlined text-[30px]">menu</span></button>
           <a href="index.html" class="shrink-0 max-md:absolute max-md:left-1/2 max-md:-translate-x-1/2" aria-label="La Costa SRL - inicio"><img src="assets/img/logo.svg" alt="La Costa" class="h-[13px] min-[360px]:h-4 min-[400px]:h-5 sm:h-8 w-auto logo-white"></a>
           <nav class="hidden xl:flex items-stretch h-[68px] self-stretch" aria-label="Principal" id="nav-p"></nav>
           <div class="ml-auto flex items-center gap-1 md:gap-2">
