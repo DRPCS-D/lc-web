@@ -36,27 +36,35 @@
       document.getElementById('nav-p').innerHTML = navDe(menu);
       document.getElementById('nav-m-lista').innerHTML = navMDe(menu);
     };
-    h.outerHTML = `<div class="bg-ink text-white text-[13px]">
+    h.outerHTML = `<div class="max-md:hidden bg-ink text-white text-[13px]">
         <div class="max-w-7xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
           <span class="flex items-center gap-2"><span class="material-symbols-outlined text-accent text-[16px]">local_shipping</span>Entregas ágiles para clientes mayoristas</span>
           <span class="hidden sm:flex items-center gap-4"><a class="hover:text-accent" href="${waUrl()}" target="_blank" rel="noopener" data-wa-texto="WhatsApp:">WhatsApp: ${fmtWa(LC.wa)}</a><span class="text-white/40">|</span><span>${LC.ciudad}</span></span>
         </div>
       </div>
       <header class="sticky top-0 z-50 bg-brand shadow-md">
-        <div class="max-w-7xl mx-auto px-4 h-[68px] flex items-center justify-between gap-4">
-          <a href="index.html" class="shrink-0" aria-label="La Costa SRL - inicio"><img src="assets/img/logo.svg" alt="La Costa" class="h-5 min-[420px]:h-7 sm:h-8 w-auto logo-white"></a>
+        <div class="relative max-w-7xl mx-auto px-4 h-[68px] flex items-center justify-between gap-4">
+          <button id="menu-btn" type="button" aria-label="Abrir menú" aria-expanded="false" class="xl:hidden md:order-last p-1 -ml-1 md:ml-0 text-white flex"><span class="material-symbols-outlined text-[30px]">menu</span></button>
+          <a href="index.html" class="shrink-0 max-md:absolute max-md:left-1/2 max-md:-translate-x-1/2" aria-label="La Costa SRL - inicio"><img src="assets/img/logo.svg" alt="La Costa" class="h-[13px] min-[360px]:h-4 min-[400px]:h-5 sm:h-8 w-auto logo-white"></a>
           <nav class="hidden xl:flex items-stretch h-[68px] self-stretch" aria-label="Principal" id="nav-p"></nav>
-          <div class="flex items-center gap-2">
+          <div class="ml-auto flex items-center gap-1 md:gap-2">
             <form action="catalogo.html" class="hidden md:flex items-center bg-white rounded-full pl-4 pr-1 py-1 gap-2">
               <input name="q" type="search" aria-label="Buscar" class="bg-transparent text-sm text-ink placeholder:text-muted focus:outline-none w-40 lg:w-56" placeholder="Buscar producto, marca o ref.">
               <button class="bg-brand text-white rounded-full w-8 h-8 flex items-center justify-center" aria-label="Buscar"><span class="material-symbols-outlined text-[18px]">search</span></button>
             </form>
-            <a href="carrito.html" aria-label="Cotizar" class="relative p-1 text-white flex items-center gap-1.5"><span class="material-symbols-outlined text-[28px]">local_shipping</span><span class="hidden sm:inline font-bold text-sm">Cotizar</span><span id="carrito-n" class="hidden absolute -top-0.5 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-white text-brand text-[11px] font-bold items-center justify-center"></span></a>
-            <button id="menu-btn" type="button" aria-label="Abrir menú" aria-expanded="false" class="xl:hidden p-1 text-white"><span class="material-symbols-outlined text-[30px]">menu</span></button>
+            <button id="busq-abrir" type="button" aria-label="Buscar" aria-expanded="false" class="md:hidden p-1 text-white flex"><span class="material-symbols-outlined text-[28px]">search</span></button>
+            <a href="carrito.html" aria-label="Cotizar" class="relative p-1 text-white flex items-center gap-1.5"><span class="material-symbols-outlined text-[28px]">local_shipping</span><span class="hidden md:inline font-bold text-sm">Cotizar</span><span data-carrito-n class="hidden absolute -top-0.5 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-white text-brand text-[11px] font-bold items-center justify-center"></span></a>
           </div>
+          <form id="busq-m" action="catalogo.html" class="hidden md:!hidden absolute inset-0 z-10 bg-brand items-center gap-1 px-2">
+            <button id="busq-cerrar" type="button" aria-label="Cerrar búsqueda" class="p-1 text-white flex"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
+            <div class="flex-1 min-w-0 flex items-center gap-1 bg-white rounded-full pl-4 pr-2 h-11">
+              <input name="q" type="search" aria-label="Buscar" enterkeyhint="search" class="flex-1 min-w-0 bg-transparent text-base text-ink placeholder:text-muted focus:outline-none" placeholder="Buscar producto o marca">
+              <button id="busq-filtros" type="button" aria-label="Filtros" class="p-1.5 text-brand flex"><span class="material-symbols-outlined text-[24px]">tune</span></button>
+              <a href="carrito.html" aria-label="Cotizar" class="relative p-1.5 text-brand flex"><span class="material-symbols-outlined text-[24px]">local_shipping</span><span data-carrito-n class="hidden absolute top-0 right-0 min-w-[16px] h-4 px-1 rounded-full bg-brand text-white text-[10px] font-bold items-center justify-center"></span></a>
+            </div>
+          </form>
         </div>
-        <div id="menu-m" class="hidden xl:hidden bg-brand-dark px-4 pb-4">
-          <form action="catalogo.html" class="flex items-center bg-white rounded-full pl-4 pr-1 py-1 gap-2 my-3"><input name="q" type="search" aria-label="Buscar" class="bg-transparent text-sm text-ink focus:outline-none w-full" placeholder="Buscar producto, marca o ref."><button class="bg-brand text-white rounded-full w-8 h-8 flex items-center justify-center" aria-label="Buscar"><span class="material-symbols-outlined text-[18px]">search</span></button></form>
+        <div id="menu-m" class="hidden xl:hidden bg-brand-dark px-4 pb-4 max-h-[calc(100dvh-68px)] overflow-y-auto">
           <div id="nav-m-lista"></div>
         </div>
       </header>`;
@@ -66,6 +74,19 @@
       const abierto = document.getElementById('sub-m-' + b.dataset.sub).classList.toggle('hidden') === false;
       b.setAttribute('aria-expanded', abierto); b.firstElementChild.style.transform = abierto ? 'rotate(180deg)' : '';
     });
+    // Búsqueda en el celular: la lupa tapa la cabecera con la caja (con filtros y cotización adentro).
+    const bm = document.getElementById('busq-m'), abrirB = document.getElementById('busq-abrir'), qm = bm.querySelector('input[name="q"]');
+    qm.value = qs.get('q') || '';
+    const buscador = ver => { bm.classList.toggle('hidden', !ver); bm.classList.toggle('flex', ver); abrirB.setAttribute('aria-expanded', ver); if (ver) qm.focus(); };
+    abrirB.addEventListener('click', () => buscador(true));
+    document.getElementById('busq-cerrar').addEventListener('click', () => { buscador(false); abrirB.focus(); });
+    bm.addEventListener('keydown', e => { if (e.key === 'Escape') buscador(false); });
+    // Filtros: en el catálogo abre el panel; desde otra página (o con un texto nuevo) va al catálogo con el panel abierto.
+    document.getElementById('busq-filtros').addEventListener('click', () => {
+      const texto = qm.value.trim(), panel = document.getElementById('open-filtros');
+      if (panel && texto === (qs.get('q') || '')) { buscador(false); panel.click(); return; }
+      location.href = 'catalogo.html?filtros=1' + (texto ? '&q=' + encodeURIComponent(texto) : '');
+    });
     const btn = document.getElementById('menu-btn'), m = document.getElementById('menu-m');
     btn.addEventListener('click', () => {
       const open = m.classList.toggle('hidden') === false;
@@ -74,7 +95,7 @@
     });
   }
 
-  const pintarCarrito = () => { const n = carrito.leer().length, b = document.getElementById('carrito-n'); if (!b) return; b.textContent = n; b.classList.toggle('hidden', !n); b.classList.toggle('flex', !!n); };
+  const pintarCarrito = () => { const n = carrito.leer().length; document.querySelectorAll('[data-carrito-n]').forEach(b => { b.textContent = n; b.classList.toggle('hidden', !n); b.classList.toggle('flex', !!n); }); };
   pintarCarrito(); window.addEventListener('carrito', pintarCarrito); window.addEventListener('storage', pintarCarrito);
 
   // ---------- WhatsApp flotante ----------
