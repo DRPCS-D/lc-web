@@ -4,7 +4,9 @@
 const URL_BASE = process.env.CONFIG_SUPABASE_URL || 'https://gfpjwvnblglbgiszcwzn.supabase.co';
 const KEY = process.env.CONFIG_SUPABASE_KEY || 'sb_publishable_0LIc_7obEVolt_6lvpVLiw_deAt05Vq';
 
-const BOT = /bot|crawl|spider|slurp|facebookexternalhit|whatsapp|telegram|preview|headless|lighthouse|pingdom|uptime|monitor|curl|wget|python|java\/|httpclient|axios|node-fetch|go-http|scrapy|vercel|embedly|discord|slack|twitter|linkedin|pinterest|semrush|ahrefs|mj12|dotbot|petalbot|yandex|baidu|duckduck|applebot|bingpreview|gtmetrix|phantom|selenium/i;
+// Programas que se identifican como tales. Con nombres precisos a propósito: los navegadores de las apps (LinkedIn, X,
+// Pinterest, DuckDuckGo, Yandex…) llevan el nombre de la app y son personas; «Cubot» es una marca de celulares.
+const BOT = /(?<!cu)bot|crawl|spider|slurp|\+https?:\/\/|facebookexternalhit|meta-external|^whatsapp\/|pinterest\/0\.|slack-imgproxy|embedly|google-inspectiontool|googleother|google-read-aloud|google web preview|mediapartners-google|bingpreview|chatgpt-user|perplexity-user|headless|phantomjs|selenium|puppeteer|playwright|lighthouse|gtmetrix|pingdom|uptime|monitor|curl\/|wget\/|python|java\/|httpclient|axios|node-fetch|go-http|scrapy|semrush|ahrefs|vercel/i;
 const dispositivo = ua => /ipad|tablet/i.test(ua) ? 'tablet' : /mobi|android|iphone/i.test(ua) ? 'movil' : 'pc';
 const TIPOS = new Set(['pagina', 'producto', 'cotizar', 'envio', 'envio_item', 'busqueda', 'filtro', 'wa']);
 
@@ -36,7 +38,8 @@ module.exports = async function handler(req, res) {
   try {
     const b = JSON.parse(await leerCuerpo(req) || '{}');
     const ua = String(req.headers['user-agent'] || '');
-    const bot = !ua || BOT.test(ua), disp = dispositivo(ua), vid = /^[a-z0-9]{8,40}$/.test(b.vid || '') ? b.vid : null;
+    // «auto» lo manda la web cuando el navegador está manejado por un programa, aunque se presente como uno normal.
+    const bot = !ua || BOT.test(ua) || b.auto === true, disp = dispositivo(ua), vid = /^[a-z0-9]{8,40}$/.test(b.vid || '') ? b.vid : null;
     const eventos = (Array.isArray(b.eventos) ? b.eventos : []).slice(0, 25).filter(e => e && TIPOS.has(e.tipo)).map(e => ({
       ...e, vid, bot, interno: b.interno === true, dispositivo: disp, origen: e.nueva ? origen(b.ref, b.utm) : null,
     }));

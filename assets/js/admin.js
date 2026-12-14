@@ -1055,7 +1055,7 @@
   }
 
   // ---- Analytics: lo que hace la gente en la web (eventos propios; ver docs/analytics.sql) ----
-  const AN = { rango: '7', desde: '', hasta: '', bots: false, internos: false, datos: null };
+  const AN = { tab: 'resumen', rango: '7', desde: '', hasta: '', bots: false, internos: false, datos: null };
   const DIAS_SEM = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
   const ymd = f => `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}-${String(f.getDate()).padStart(2, '0')}`;
   const inicioDia = (f, mas = 0) => new Date(f.getFullYear(), f.getMonth(), f.getDate() + mas);
@@ -1123,35 +1123,51 @@
       dias: [['Día', 'Sesiones', 'Visitantes', 'Páginas'], ...x.dias.map(r => [r.d, r.sesiones, r.visitantes, r.paginas])],
     };
     const prod = (lista, cols) => tabla([{ t: 'Producto' }, ...cols.map(c => ({ t: c[0], d: 1 }))], lista.map(r => [linkProd(r) + (r.marca ? ` · <span class="muted">${esc(r.marca)}</span>` : ''), ...cols.map(c => num(r[c[1]]))]), 'Todavía no hay datos en este período.');
-    return `<div class="stack">
+    // Una pestaña por tema; cambiar de pestaña no vuelve a pedir los datos.
+    const partes = {
+      resumen: () => `
       <div class="grid g4">${kpi.map(([n, k]) => `<div class="card card-p stat"><p class="t">${n}</p><p class="v">${num(t[k])}</p><p class="n">${delta(t[k], p[k])}</p></div>`).join('')}</div>
       ${bloque('Sesiones por día', 'Cada barra es un día; pasá el mouse para ver el detalle.', `<div class="card card-p">${barras(serie, `<span>${d.toLocaleDateString('es-PY')}</span><span>${inicioDia(h, -1).toLocaleDateString('es-PY')}</span>`, 110)}</div>`, 'dias')}
-      <div class="grid g2">
+      <div class="grid g2 an-par">
         ${bloque('Horas de mayor actividad', 'Páginas vistas por hora del día (hora de Paraguay).', `<div class="card card-p">${barras(horas, '<span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>23 h</span>')}</div>`)}
         ${bloque('Días de la semana', 'Páginas vistas por día.', `<div class="card card-p">${barras(sem, DIAS_SEM.map(s => `<span>${s}</span>`).join(''))}</div>`)}
-      </div>
-      <div class="grid g2">
+      </div>`,
+      productos: () => `
+      <div class="grid g2 an-par">
         ${bloque('Productos más vistos', 'Fichas abiertas. Tocá el código para ver el producto en la web.', prod(masVistos, [['Vistas', 'vistas'], ['Cotizados', 'cotizados']]), 'productos')}
         ${bloque('Productos más cotizados', 'Los que más se agregan a la cotización; «Enviados» es cuántas veces terminaron en un PDF.', prod(masCotiz, [['Agregados', 'cotizados'], ['Enviados', 'enviados']]))}
       </div>
       ${bloque('Vistos pero nunca cotizados', 'Con 3 vistas o más y ninguna cotización: revisá foto, precio o stock.', prod(sinCotiz, [['Vistas', 'vistas']]))}
-      <div class="grid g2">
+      <div class="grid g2 an-par">
         ${bloque('Marcas más vistas', 'Fichas abiertas y agregados a cotizar, por marca.', tabla([{ t: 'Marca' }, { t: 'Vistas', d: 1 }, { t: 'Cotizados', d: 1 }], x.marcas.slice(0, 20).map(r => [esc(r.marca), num(r.vistas), num(r.cotizados)]), 'Todavía no hay datos.'), 'marcas')}
-        ${bloque('Categorías más vistas', '', tabla([{ t: 'Categoría' }, { t: 'Vistas', d: 1 }], x.categorias.map(r => [esc(r.categoria), num(r.vistas)]), 'Todavía no hay datos.'))}
-      </div>
-      <div class="grid g2">
+        ${bloque('Categorías más vistas', 'Fichas abiertas, por categoría.', tabla([{ t: 'Categoría' }, { t: 'Vistas', d: 1 }], x.categorias.map(r => [esc(r.categoria), num(r.vistas)]), 'Todavía no hay datos.'))}
+      </div>`,
+      busquedas: () => `
+      <div class="grid g2 an-par">
         ${bloque('Qué se busca', 'Lo que la gente escribe en el buscador.', tabla([{ t: 'Búsqueda' }, { t: 'Veces', d: 1 }], x.busquedas.slice(0, 30).map(r => [esc(r.termino), num(r.n)]), 'Todavía no hay búsquedas.'), 'busquedas')}
         ${bloque('Búsquedas sin resultados', 'Lo que buscan y no encuentran: pistas de productos o marcas que faltan.', tabla([{ t: 'Búsqueda' }, { t: 'Veces', d: 1 }], sinRes.map(r => [esc(r.termino), num(r.sin)]), 'Ninguna búsqueda quedó sin resultados.'))}
       </div>
-      ${bloque('Filtros más usados', 'Cuántas veces se armó un listado con ese filtro (incluye entrar por el menú).', `<div class="grid g3">${['categoría', 'grupo', 'marca'].map(dim => `<div>${tabla([{ t: dim.charAt(0).toUpperCase() + dim.slice(1) }, { t: 'Veces', d: 1 }], filtrosPor(dim).slice(0, 10).map(r => [esc(r.valor), num(r.n)]), 'Sin datos.')}</div>`).join('')}</div>${filtrosPor('tipo').length ? `<div style="margin-top:14px">${tabla([{ t: 'Tipo' }, { t: 'Veces', d: 1 }], filtrosPor('tipo').slice(0, 10).map(r => [esc(r.valor), num(r.n)]))}</div>` : ''}`, 'filtros')}
-      <div class="grid g3">
+      ${bloque('Filtros más usados', 'Cuántas veces se armó un listado con ese filtro (incluye entrar por el menú).', `<div class="grid g3">${['categoría', 'grupo', 'marca'].map(dim => `<div>${tabla([{ t: dim.charAt(0).toUpperCase() + dim.slice(1) }, { t: 'Veces', d: 1 }], filtrosPor(dim).slice(0, 10).map(r => [esc(r.valor), num(r.n)]), 'Sin datos.')}</div>`).join('')}</div>${filtrosPor('tipo').length ? `<div style="margin-top:14px">${tabla([{ t: 'Tipo' }, { t: 'Veces', d: 1 }], filtrosPor('tipo').slice(0, 10).map(r => [esc(r.valor), num(r.n)]))}</div>` : ''}`, 'filtros')}`,
+      visitantes: () => `
+      <div class="grid g3 an-par">
         ${bloque('De dónde llegan', 'Sesiones por origen.', tabla([{ t: 'Origen' }, { t: 'Sesiones', d: 1 }, { t: '%', d: 1 }], x.origen.map(r => [esc(r.origen), num(r.n), pct(r.n, totalOrigen)]), 'Sin datos.'), 'origen')}
-        ${bloque('Dispositivo', '', tabla([{ t: 'Tipo' }, { t: 'Sesiones', d: 1 }, { t: '%', d: 1 }], x.dispositivo.map(r => [esc({ movil: 'Celular', pc: 'Computadora', tablet: 'Tablet' }[r.dispositivo] || r.dispositivo), num(r.n), pct(r.n, totalDisp)]), 'Sin datos.'))}
+        ${bloque('Dispositivo', 'Sesiones por tipo de equipo.', tabla([{ t: 'Tipo' }, { t: 'Sesiones', d: 1 }, { t: '%', d: 1 }], x.dispositivo.map(r => [esc({ movil: 'Celular', pc: 'Computadora', tablet: 'Tablet' }[r.dispositivo] || r.dispositivo), num(r.n), pct(r.n, totalDisp)]), 'Sin datos.'))}
         ${bloque('Clics en WhatsApp', 'Desde qué botón.', tabla([{ t: 'Botón' }, { t: 'Clics', d: 1 }, { t: '%', d: 1 }], x.wa.map(r => [esc(r.lugar), num(r.n), pct(r.n, totalWa)]), 'Sin clics.'))}
       </div>
-      ${bloque('Páginas más visitadas', '', tabla([{ t: 'Página' }, { t: 'Vistas', d: 1 }, { t: 'Visitantes', d: 1 }], x.paginas.map(r => [esc(r.pagina || ''), num(r.n), num(r.visitantes)]), 'Sin datos.'), 'paginas')}
+      ${bloque('Páginas más visitadas', 'Cuántas veces se abrió cada página.', tabla([{ t: 'Página' }, { t: 'Vistas', d: 1 }, { t: 'Visitantes', d: 1 }], x.paginas.map(r => [esc(r.pagina || ''), num(r.n), num(r.visitantes)]), 'Sin datos.'), 'paginas')}`,
+    };
+    const tab = partes[AN.tab] ? AN.tab : 'resumen';
+    const pestanas = [['resumen', 'Resumen'], ['productos', 'Productos'], ['busquedas', 'Búsquedas'], ['visitantes', 'Visitantes']];
+    return `<div class="stack">
+      <div class="tabs pagina" role="tablist">${pestanas.map(([k, n]) => `<button type="button" role="tab" aria-selected="${k === tab}" class="tab ${k === tab ? 'on' : ''}" data-antab="${k}">${n}</button>`).join('')}</div>
+      ${partes[tab]()}
     </div>`;
   }
+  document.addEventListener('click', e => {
+    const t = e.target.closest('#an-res [data-antab]'); if (!t || !AN.datos) return;
+    AN.tab = t.dataset.antab;
+    $('an-res').innerHTML = pintarAnalytics(AN.datos, ...AN.rangoVisto);
+  });
   function iniciarAnalytics() {
     $('an-rango').addEventListener('change', e => { AN.rango = e.target.value; $('an-custom').style.display = AN.rango === 'custom' ? 'flex' : 'none'; if (AN.rango !== 'custom') cargarAnalytics(); });
     ['an-desde', 'an-hasta'].forEach(i => $(i).addEventListener('change', e => { AN[i === 'an-desde' ? 'desde' : 'hasta'] = e.target.value; if (AN.desde && AN.hasta) cargarAnalytics(); }));

@@ -11,6 +11,8 @@
   const interno = LS('lc_interno') === '1';
 
   let vid = LS('lc_vid'); if (!/^[a-z0-9]{8,40}$/.test(vid || '')) { vid = aleatorio(); guardar('lc_vid', vid); }
+  // Navegador manejado por un programa (automatización) o sin idioma configurado, típico de los robots disimulados.
+  const auto = navigator.webdriver === true || !(navigator.languages && navigator.languages.length);
   let nueva = false; try { if (!sessionStorage.getItem('lc_ses')) { sessionStorage.setItem('lc_ses', '1'); nueva = true; } } catch {}
 
   const pagina = (location.pathname.replace(/^\/+|\.html$|\/$/g, '') || 'inicio').split('/').pop();
@@ -18,7 +20,7 @@
   const mandar = () => {
     clearTimeout(t); t = null;
     if (!cola.length) return;
-    const cuerpo = JSON.stringify({ eventos: cola.splice(0, 25), vid, interno, ref: document.referrer, utm: q.get('utm_source') || '' });
+    const cuerpo = JSON.stringify({ eventos: cola.splice(0, 25), vid, interno, auto, ref: document.referrer, utm: q.get('utm_source') || '' });
     try { if (!(navigator.sendBeacon && navigator.sendBeacon('/api/evento', new Blob([cuerpo], { type: 'text/plain' })))) fetch('/api/evento', { method: 'POST', body: cuerpo, keepalive: true }).catch(() => {}); } catch {}
     if (cola.length) mandar();
   };
