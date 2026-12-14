@@ -306,8 +306,9 @@
     if (el.dataset.subir === 'cambiar') {
       const f = el.files[0]; if (!f) return; const id = Number(el.dataset.id);
       try {
-        const url = await subirImagen(f); const viejo = D.banners.find(x => x.id === id);
-        await escribir('banners', 'update', { imagen: url }, { id }); if (viejo) await delArchivo(viejo.imagen);
+        const col = el.dataset.col || 'imagen';
+        const url = await subirImagen(f, col === 'imagen' ? CFG_BANNER : CFG_BANNER_MOVIL); const viejo = D.banners.find(x => x.id === id);
+        await escribir('banners', 'update', { [col]: url }, { id }); if (viejo) await delArchivo(viejo[col]);
         toast('Imagen cambiada.'); D = await cargarDatos(); dibujar();
       } catch (err) { toast(msg(err), true); el.value = ''; }
       return;
@@ -360,20 +361,22 @@
         if (!confirm(`¿Quitar «${b.dataset.marca}» de ${LISTAS[tb].de}? Se puede restaurar desde el Historial.`)) return;
         await escribir(tb, 'delete', null, { marca: b.dataset.marca }); toast('Marca quitada.'); D = await cargarDatos(); dibujar();
       } else if (acc === 'alta-banner') {
-        const f = $('nb-archivo').files[0]; if (!f) throw new Error('Elegí una imagen.');
+        const f = $('nb-archivo').files[0]; if (!f) throw new Error('Elegí la imagen de escritorio (1920×750).');
+        const fm = $('nb-movil').files[0]; if (!fm) throw new Error('Elegí la imagen de celular (600×685).');
         const href = $('nb-href').value.trim() || 'catalogo.html', alt = $('nb-alt').value.trim();
         if (!alt) throw new Error('Escribí un texto alternativo (describe la imagen).');
         const url = await subirImagen(f);
-        await escribir('banners', 'insert', { imagen: url, alt, href, orden: Math.max(0, ...D.banners.map(x => x.orden)) + 1, activo: true });
+        let movil; try { movil = await subirImagen(fm, CFG_BANNER_MOVIL); } catch (err) { await delArchivo(url); throw err; }
+        await escribir('banners', 'insert', { imagen: url, imagen_movil: movil, alt, href, orden: Math.max(0, ...D.banners.map(x => x.orden)) + 1, activo: true });
         toast('Banner subido y activo.'); D = await cargarDatos(); dibujar();
       } else if (acc === 'quitar-tile') {
         const cur = Object.assign({}, mapas(D).cfg.portada_tiles), viejo = cur[b.dataset.clave];
         if (!viejo) return; delete cur[b.dataset.clave];
         await guardarConfig('portada_tiles', cur); await delArchivo(viejo); toast('Foto quitada.'); dibujar();
       } else if (acc === 'borrar-banner') {
-        if (!confirm('¿Eliminar este banner? La imagen subida se borra también; el historial conserva los datos pero no la imagen.')) return;
+        if (!confirm('¿Eliminar este banner? Las imágenes subidas se borran también; el historial conserva los datos pero no las imágenes.')) return;
         const viejo = D.banners.find(x => x.id === Number(b.dataset.id));
-        await escribir('banners', 'delete', null, { id: Number(b.dataset.id) }); if (viejo) await delArchivo(viejo.imagen); toast('Banner eliminado.'); D = await cargarDatos(); dibujar();
+        await escribir('banners', 'delete', null, { id: Number(b.dataset.id) }); if (viejo) { await delArchivo(viejo.imagen); await delArchivo(viejo.imagen_movil); } toast('Banner eliminado.'); D = await cargarDatos(); dibujar();
       } else if (acc === 'borrar-menu') {
         const m = D.menu.find(x => x.id === Number(b.dataset.id)), n = D.menu.filter(x => x.padre_id === m.id).length;
         if (!confirm(`¿Eliminar «${m.etiqueta}»?${n ? ` También se eliminan sus ${n} submenús.` : ''} Se puede restaurar desde el Historial.`)) return;
@@ -827,7 +830,8 @@
       <p class="muted" style="font-size:12px">Los textos de los mensajes de WhatsApp siguen definidos en la web.</p></div>`;
   }
 
-  const CFG_BANNER = { bucket: 'banners', max: 3 * 1024 * 1024, minAncho: 1200, ratio: [1.8, 3.3], pista: 'Usá al menos 1200 px; ideal 1920×750.', nombre: 'La imagen' };
+  const CFG_BANNER = { bucket: 'banners', max: 3 * 1024 * 1024, minAncho: 1200, ratio: [1.8, 3.3], pista: 'Usá al menos 1200 px; ideal 1920×750.', nombre: 'La imagen de escritorio' };
+  const CFG_BANNER_MOVIL = { bucket: 'banners', max: 1536 * 1024, minAncho: 600, ratio: [0.75, 1.05], pista: 'La medida es 600×685 px (o 1200×1370).', nombre: 'La imagen de celular' };
   const CFG_LOGO = { bucket: 'marcas', max: 1024 * 1024, minAncho: 150, ratio: [0.3, 6], pista: 'Usá al menos 150 px de ancho.', nombre: 'El logo' };
   const CFG_TILE = { bucket: 'banners', max: 1536 * 1024, minAncho: 600, ratio: [1.2, 4.5], pista: 'Usá al menos 600 px de ancho; ideal 1300×360 para Calzados y 640×360 para el resto.', nombre: 'La imagen' };
   const TILES = [['calzado', 'Calzados', '1300×360'], ['ropa', 'Ropa', '640×360'], ['accesorio', 'Accesorios', '640×360'], ['femenino', 'Femenino', '640×360'], ['masculino', 'Masculino', '640×360'], ['infantil', 'Infantil', '640×360'], ['deportes', 'Deportes', '640×360']];
@@ -848,9 +852,9 @@
   }
 
   function vPortada(d) {
-    const banners = tabla(['Imagen', 'Texto alternativo', 'Enlace', 'Orden', 'Desde', 'Hasta', 'Activo', ''],
-      [...d.banners].sort((a, b) => a.orden - b.orden).map(b => { const pk = { id: b.id }; return [`<div class="mini-banner"><img src="${esc(urlImg(b.imagen))}" alt="" loading="lazy"><label class="btn btn-outline btn-sm">Cambiar<input type="file" hidden accept="image/webp,image/png,image/jpeg" data-subir="cambiar" data-id="${b.id}"></label></div>`, entrada(ed('banners', pk, 'alt', 'text'), b.alt), entrada(ed('banners', pk, 'href', 'text') + ' data-req="1"', b.href), entrada(ed('banners', pk, 'orden', 'int'), b.orden, 'num'), `<input class="input sm" type="date" ${ed('banners', pk, 'desde', 'date')} value="${b.desde || ''}">`, `<input class="input sm" type="date" ${ed('banners', pk, 'hasta', 'date')} value="${b.hasta || ''}">`, sw(ed('banners', pk, 'activo', 'bool'), b.activo), `<button class="btn btn-ghost btn-sm" data-acc="borrar-banner" data-id="${b.id}">Eliminar</button>`]; }), 'Sin banners.')
-      + `<div class="card card-p" style="margin-top:14px"><p style="font-weight:600">Subir un banner nuevo</p><p class="muted" style="margin:2px 0 12px;font-size:12px">Imagen apaisada, ideal 1920×750 px, WebP/PNG/JPG, hasta 3 MB.</p><div class="grid g3"><label class="field"><span>Imagen</span><input id="nb-archivo" type="file" class="input sm" style="padding-top:4px" accept="image/webp,image/png,image/jpeg"></label><label class="field"><span>Texto alternativo</span><input id="nb-alt" class="input sm" placeholder="Ej.: Nueva colección Ramarim"></label><label class="field"><span>Enlace al hacer clic</span><input id="nb-href" class="input sm" value="catalogo.html"></label></div><p style="margin-top:12px"><button class="btn btn-primary" data-acc="alta-banner">Subir banner</button></p></div>`;
+    const banners = tabla(['Escritorio (1920×750)', 'Celular (600×685)', 'Texto alternativo', 'Enlace', 'Orden', 'Desde', 'Hasta', 'Activo', ''],
+      [...d.banners].sort((a, b) => a.orden - b.orden).map(b => { const pk = { id: b.id }; return [`<div class="mini-banner"><img src="${esc(urlImg(b.imagen))}" alt="" loading="lazy"><label class="btn btn-outline btn-sm">Cambiar<input type="file" hidden accept="image/webp,image/png,image/jpeg" data-subir="cambiar" data-id="${b.id}"></label></div>`, `<div class="mini-banner movil">${b.imagen_movil ? `<img src="${esc(urlImg(b.imagen_movil))}" alt="" loading="lazy">` : '<span class="muted" style="font-size:12px">Falta: se muestra la de escritorio</span>'}<label class="btn btn-outline btn-sm">${b.imagen_movil ? 'Cambiar' : 'Subir'}<input type="file" hidden accept="image/webp,image/png,image/jpeg" data-subir="cambiar" data-col="imagen_movil" data-id="${b.id}"></label></div>`, entrada(ed('banners', pk, 'alt', 'text'), b.alt), entrada(ed('banners', pk, 'href', 'text') + ' data-req="1"', b.href), entrada(ed('banners', pk, 'orden', 'int'), b.orden, 'num'), `<input class="input sm" type="date" ${ed('banners', pk, 'desde', 'date')} value="${b.desde || ''}">`, `<input class="input sm" type="date" ${ed('banners', pk, 'hasta', 'date')} value="${b.hasta || ''}">`, sw(ed('banners', pk, 'activo', 'bool'), b.activo), `<button class="btn btn-ghost btn-sm" data-acc="borrar-banner" data-id="${b.id}">Eliminar</button>`]; }), 'Sin banners.')
+      + `<div class="card card-p" style="margin-top:14px"><p style="font-weight:600">Subir un banner nuevo</p><p class="muted" style="margin:2px 0 12px;font-size:12px">Cada banner lleva dos imágenes WebP/PNG/JPG: escritorio 1920×750 px (hasta 3 MB) y celular 600×685 px (hasta 1,5 MB). Para que la de celular se vea más nítida podés subirla en 1200×1370.</p><div class="grid g2"><label class="field"><span>Imagen escritorio (1920×750)</span><input id="nb-archivo" type="file" class="input sm" style="padding-top:4px" accept="image/webp,image/png,image/jpeg"></label><label class="field"><span>Imagen celular (600×685)</span><input id="nb-movil" type="file" class="input sm" style="padding-top:4px" accept="image/webp,image/png,image/jpeg"></label><label class="field"><span>Texto alternativo</span><input id="nb-alt" class="input sm" placeholder="Ej.: Nueva colección Ramarim"></label><label class="field"><span>Enlace al hacer clic</span><input id="nb-href" class="input sm" value="catalogo.html"></label></div><p style="margin-top:12px"><button class="btn btn-primary" data-acc="alta-banner">Subir banner</button></p></div>`;
     const tl = mapas(d).cfg.portada_tiles || {};
     const tiles = tabla(['Cuadro', 'Foto de fondo', ''], TILES.map(([k, n, med]) => [`<b>${n}</b><br><span class="muted" style="font-size:12px">Ideal ${med} px</span>`,
       tl[k] ? `<div class="mini-banner"><img src="${esc(urlImg(tl[k]))}" alt="" loading="lazy"></div>` : '<span class="muted">Sin foto (fondo de color)</span>',

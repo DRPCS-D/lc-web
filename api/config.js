@@ -27,7 +27,7 @@ module.exports = async function handler(req, res) {
       destacados: cfg.destacados || null,
       portada_tiles: cfg.portada_tiles || {},
       banners: banners.filter(b => b.activo && (!b.desde || b.desde <= hoy) && (!b.hasta || b.hasta >= hoy)).sort((a, b) => a.orden - b.orden)
-        .map(b => ({ imagen: b.imagen, alt: b.alt, href: b.href })),
+        .map(b => ({ imagen: b.imagen, imagen_movil: b.imagen_movil || null, alt: b.alt, href: b.href })),
       talles_marca: Object.fromEntries(marcasInfo.filter(m => m.sistema).map(m => [m.marca.trim().toUpperCase(), { sistema: m.sistema, cats: m.categorias_talle || [] }])),
       menu: menuItems.filter(m => m.activo).sort((a, b) => a.orden - b.orden || a.id - b.id)
         .map(m => ({ id: m.id, padre_id: m.padre_id, etiqueta: m.etiqueta, enlace: m.enlace, cats: m.cats, tipos: m.tipos, grupos: m.grupos, marca: m.marca, ord: m.ord })),

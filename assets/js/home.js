@@ -6,15 +6,15 @@ configLista.then(function () {
   const MARCAS = (CONFIG.marcas || MARCAS_BASE).filter(m => !marcaOculta(m));
   $('cta-wa').href = waUrl('Hola, quiero abrir una cuenta mayorista.');
 
-  // Banners de la portada. Agregar más imágenes (idealmente 1920x750) a assets/img/banners/ y sumarlas acá.
+  // Banners de la portada: 1920x750 para escritorio y, opcional, 600x685 para celular (panel > Portada).
   // href: a dónde lleva al hacer clic (catálogo filtrado por marca, por ejemplo).
   const BANNERS_BASE = [
     { img: 'assets/img/banners/ramarim.webp', alt: 'Ramarim — nueva colección', href: 'catalogo.html?marca=RAMARIM' },
   ];
-  const BANNERS = CONFIG.banners ? CONFIG.banners.map(b => ({ img: b.imagen, alt: b.alt, href: b.href })) : BANNERS_BASE;
+  const BANNERS = CONFIG.banners ? CONFIG.banners.map(b => ({ img: b.imagen, movil: b.imagen_movil, alt: b.alt, href: b.href })) : BANNERS_BASE;
   (function banner() {
     const track = $('banner-track'), dots = $('banner-dots'), n = BANNERS.length;
-    track.innerHTML = BANNERS.map((b, i) => `<a href="${b.href}" class="w-full shrink-0 block" aria-label="${esc(b.alt)}" ${i ? 'tabindex="-1"' : ''}><img src="${b.img}" alt="${esc(b.alt)}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} class="w-full h-auto min-h-[200px] object-cover"></a>`).join('');
+    track.innerHTML = BANNERS.map((b, i) => `<a href="${b.href}" class="w-full shrink-0 self-center block" aria-label="${esc(b.alt)}" ${i ? 'tabindex="-1"' : ''}><picture>${b.movil ? `<source media="(max-width: 639px)" srcset="${b.movil}">` : ''}<img src="${b.img}" alt="${esc(b.alt)}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} class="w-full h-auto min-h-[200px] object-cover"></picture></a>`).join('');
     if (n < 2) return;
     let i = 0, t;
     const go = k => { i = (k + n) % n; track.style.transform = `translateX(-${i * 100}%)`; [...dots.children].forEach((d, j) => d.classList.toggle('bg-white', j === i)); };
