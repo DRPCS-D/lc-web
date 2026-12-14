@@ -32,7 +32,7 @@
         <a href="index.html" class="hover:text-brand">Inicio</a><span>/</span>
         <a href="catalogo.html" class="hover:text-brand">Catálogo</a><span>/</span>
         <a href="catalogo.html?cat=${p.categoria}" class="hover:text-brand">${cat}</a><span>/</span>
-        <span class="text-ink font-semibold">${esc(p.nombre)}</span>
+        ${p.marca ? `<a href="catalogo.html?marca=${encodeURIComponent(p.marca)}" class="text-ink font-semibold hover:text-brand uppercase">${esc(nombreMarca(p.marca))}</a>` : `<span class="text-ink font-semibold">${esc(p.nombre)}</span>`}
       </nav>
       <div class="grid lg:grid-cols-2 gap-x-8 gap-y-5 mt-5 lg:grid-rows-[auto_1fr]">
         <div class="contents">

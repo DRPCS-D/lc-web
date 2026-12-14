@@ -43,9 +43,9 @@
         </div>
       </div>
       <header class="sticky top-0 z-50 bg-brand shadow-md">
-        <div class="relative max-w-7xl mx-auto px-4 h-[68px] flex items-center justify-between gap-4">
+        <div class="relative max-w-7xl mx-auto px-4 h-[68px] flex items-center justify-between gap-3 sm:gap-4">
           <button id="menu-btn" type="button" aria-label="Abrir menú" aria-expanded="false" class="xl:hidden p-1 -ml-1 text-white flex"><span class="material-symbols-outlined text-[30px]">menu</span></button>
-          <a href="index.html" class="shrink-0 max-md:absolute max-md:left-1/2 max-md:-translate-x-1/2" aria-label="La Costa SRL - inicio"><img src="assets/img/logo.svg" alt="La Costa" class="h-[13px] min-[360px]:h-4 min-[400px]:h-5 sm:h-8 w-auto logo-white"></a>
+          <a href="index.html" class="shrink-0" aria-label="La Costa SRL - inicio"><img src="assets/img/logo.svg" alt="La Costa" class="h-4 min-[360px]:h-5 min-[400px]:h-6 sm:h-8 w-auto logo-white"></a>
           <nav class="hidden xl:flex items-stretch h-[68px] self-stretch" aria-label="Principal" id="nav-p"></nav>
           <div class="ml-auto flex items-center gap-1 md:gap-2">
             <form action="catalogo.html" class="hidden md:flex items-center bg-white rounded-full pl-4 pr-1 py-1 gap-2">

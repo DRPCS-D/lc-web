@@ -240,6 +240,18 @@ const talleLabel = t => TALLE_ALIAS[String(t).toUpperCase()] || String(t);
 const talleKey = t => { const l = talleLabel(t), n = parseFloat(l); if (!isNaN(n)) return [0, n]; const i = TALLE_ORDEN.indexOf(l); return [1, i < 0 ? 99 : i]; };
 const cmpTalle = (a, b) => { const x = talleKey(a.talle), y = talleKey(b.talle); return x[0] - y[0] || x[1] - y[1]; };
 
+// Algunos productos vienen del sistema con el nombre repetido y cortado («X / X / X / X cort»). Se muestra una sola vez;
+// si las partes son distintas, el nombre queda como está.
+function limpiarNombre(nombre) {
+  const original = String(nombre || '').trim(), partes = original.split(/\s+\/\s+/);
+  if (partes.length < 2) return original;
+  const unicas = partes.filter((x, i) => partes.findIndex(y => y.toUpperCase() === x.toUpperCase()) === i);
+  const ultima = partes[partes.length - 1].toUpperCase();
+  // El campo tiene un largo máximo: la última repetición suele llegar incompleta.
+  const cortada = (unicas.length < partes.length || original.length >= 55) && unicas.length > 1 && unicas.slice(0, -1).some(x => x.toUpperCase().startsWith(ultima));
+  if (cortada) unicas.pop();
+  return unicas.length < partes.length ? unicas.join(' / ') : original;
+}
 function mapProducto(p) {
   const colores = (p.colores || []).map(c => ({
     nombre: c.color, stock: c.totalStock, img: imgUrl(c, 400), imgGrande: imgUrl(c, 1000),
@@ -247,7 +259,7 @@ function mapProducto(p) {
   }));
   const conFoto = colores.find(c => c.img);
   return {
-    id: p.codFabrica, ref: p.codFabrica, nombre: p.nmProduto, marca: p.marca, categoria: catDe(p.subgrupo), subgrupo: (p.subgrupo || '').trim(),
+    id: p.codFabrica, ref: p.codFabrica, nombre: limpiarNombre(p.nmProduto), marca: p.marca, categoria: catDe(p.subgrupo), subgrupo: (p.subgrupo || '').trim(),
     genero: GRUPO_NOMBRE[p.grupo] || p.grupo, stock: p.totalStock, precio: precioDe(p), colores, imagen: conFoto ? conFoto.img : null,
   };
 }
