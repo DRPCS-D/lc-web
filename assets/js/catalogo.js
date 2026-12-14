@@ -128,7 +128,6 @@ configLista.then(function () {
   $('open-filtros').addEventListener('click', () => abrir(true));
   $('close-filtros').addEventListener('click', () => abrir(false));
   ov.addEventListener('click', () => abrir(false));
-  if (params.get('filtros') === '1') abrir(true); // llegó desde el icono de filtros de otra página
 
   renderFiltros();
   filtrosApi().then(f => { marcas = (f.marcas || []).filter(m => !/MUESTRA/i.test(m) && !marcaOculta(m)); renderFiltros(); }).catch(() => {});

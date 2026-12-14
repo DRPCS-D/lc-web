@@ -57,10 +57,8 @@
           </div>
           <form id="busq-m" action="catalogo.html" class="hidden md:!hidden absolute inset-0 z-10 bg-brand items-center gap-1 px-2">
             <button id="busq-cerrar" type="button" aria-label="Cerrar búsqueda" class="p-1 text-white flex"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
-            <div class="flex-1 min-w-0 flex items-center gap-1 bg-white rounded-full pl-4 pr-2 h-11">
+            <div class="flex-1 min-w-0 flex items-center gap-1 bg-white rounded-full px-4 h-11">
               <input name="q" type="search" aria-label="Buscar" enterkeyhint="search" class="flex-1 min-w-0 bg-transparent text-base text-ink placeholder:text-muted focus:outline-none" placeholder="Buscar producto o marca">
-              <button id="busq-filtros" type="button" aria-label="Filtros" class="p-1.5 text-brand flex"><span class="material-symbols-outlined text-[24px]">tune</span></button>
-              <a href="carrito.html" aria-label="Cotizar" class="relative p-1.5 text-brand flex"><span class="material-symbols-outlined text-[24px]">local_shipping</span><span data-carrito-n class="hidden absolute top-0 right-0 min-w-[16px] h-4 px-1 rounded-full bg-brand text-white text-[10px] font-bold items-center justify-center"></span></a>
             </div>
           </form>
         </div>
@@ -74,19 +72,13 @@
       const abierto = document.getElementById('sub-m-' + b.dataset.sub).classList.toggle('hidden') === false;
       b.setAttribute('aria-expanded', abierto); b.firstElementChild.style.transform = abierto ? 'rotate(180deg)' : '';
     });
-    // Búsqueda en el celular: la lupa tapa la cabecera con la caja (con filtros y cotización adentro).
+    // Búsqueda en el celular: la lupa tapa la cabecera con la caja.
     const bm = document.getElementById('busq-m'), abrirB = document.getElementById('busq-abrir'), qm = bm.querySelector('input[name="q"]');
     qm.value = qs.get('q') || '';
     const buscador = ver => { bm.classList.toggle('hidden', !ver); bm.classList.toggle('flex', ver); abrirB.setAttribute('aria-expanded', ver); if (ver) qm.focus(); };
     abrirB.addEventListener('click', () => buscador(true));
     document.getElementById('busq-cerrar').addEventListener('click', () => { buscador(false); abrirB.focus(); });
     bm.addEventListener('keydown', e => { if (e.key === 'Escape') buscador(false); });
-    // Filtros: en el catálogo abre el panel; desde otra página (o con un texto nuevo) va al catálogo con el panel abierto.
-    document.getElementById('busq-filtros').addEventListener('click', () => {
-      const texto = qm.value.trim(), panel = document.getElementById('open-filtros');
-      if (panel && texto === (qs.get('q') || '')) { buscador(false); panel.click(); return; }
-      location.href = 'catalogo.html?filtros=1' + (texto ? '&q=' + encodeURIComponent(texto) : '');
-    });
     const btn = document.getElementById('menu-btn'), m = document.getElementById('menu-m');
     btn.addEventListener('click', () => {
       const open = m.classList.toggle('hidden') === false;
