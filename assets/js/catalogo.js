@@ -10,6 +10,11 @@ configLista.then(function () {
     grupos: gruposDe(params.get('grupo')),
     orden: ['nuevos', 'precio_asc', 'precio_desc'].includes(params.get('orden')) ? params.get('orden') : 'vendidos',
   };
+  // Sin precios tampoco se puede ordenar por precio.
+  if (CONFIG.ocultarPrecios) {
+    $('orden').querySelectorAll('option[value^="precio_"]').forEach(o => o.remove());
+    if (/^precio_/.test(S.orden)) S.orden = 'vendidos';
+  }
   let pedido = 0, marcas = [], cur = null, mostradas = 0, reserva = [];
   // Tarjetas por fila según el ancho (2, 3 o 4): se muestran solo filas completas.
   const columnas = () => Math.max(1, getComputedStyle($('grid')).gridTemplateColumns.split(' ').filter(Boolean).length);

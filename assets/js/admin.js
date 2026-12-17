@@ -178,6 +178,7 @@
     const sinAsignar = d.api.filter(s => !nombresBase.has(s.trim().toUpperCase()));
     const reglas = [
       ['Stock mínimo por color', [...d.stockMin].sort((a, b) => (a.clave === '*') - (b.clave === '*')).map(s => `${s.clave === '*' ? 'Resto' : esc(catEt[s.clave] || s.clave)}: <b>${s.minimo}</b>`).join(' · '), 'Un color con menos unidades en total no se muestra.'],
+      ['Precios en la web', cfg.ocultar_precios === true ? '<b>Ocultos</b>' : 'Se muestran', 'Catálogo y ficha del producto.'],
       ['Colores sin foto', cfg.ocultar_sin_foto === false ? 'Se muestran' : '<b>Se ocultan</b>', 'Cada tarjeta es un color con foto.'],
       ['Nuevos ingresos', cfg.nuevos ? `<b>${cfg.nuevos.total}</b> tarjetas, máx. <b>${cfg.nuevos.por_marca}</b> por marca, de los últimos <b>${cfg.nuevos.pool}</b> productos` : '—', 'Los de id más alto de la base.'],
     ];
@@ -258,6 +259,7 @@
     const a = el.dataset.accion;
     try {
       if (a === 'sin-foto') { await guardarConfig('ocultar_sin_foto', el.checked); }
+      else if (a === 'precios') { await guardarConfig('ocultar_precios', !el.checked); }
       else if (a === 'wa') {
         const n = el.value.replace(/\D/g, ''); if (!/^\d{8,15}$/.test(n)) throw new Error('Escribí el número completo con código de país, solo dígitos (ej.: 595983715488).');
         await guardarConfig('whatsapp', { numero: n }); el.value = n;
@@ -427,6 +429,7 @@
     const mins = [...d.categorias.filter(c => c.clave !== 'otros').sort((a, b) => a.orden - b.orden).map(c => [c.clave, c.etiqueta, 'Vacío = usa el general']), ['*', 'General (resto)', 'Se aplica a las que no tienen uno propio']]
       .map(([k, et, ayuda]) => `<label class="field"><span>${esc(et)}</span><input class="input sm num" type="number" min="0" max="999" data-accion="minimo" data-clave="${esc(k)}" value="${minStock[k] != null ? minStock[k] : ''}" placeholder="—"><small class="muted">${ayuda}</small></label>`).join('');
     return `<div class="stack">${cabecera('', 'Reglas de visibilidad', 'Qué productos y colores muestra la web. Los cambios se guardan al instante y se ven en unos minutos.')}
+      ${seccion('Precios', `<div class="card card-p"><label class="fila-sw">${sw('data-accion="precios"', cfg.ocultar_precios !== true)}<span>Mostrar los precios en la web</span></label></div>`, 'Apagado, ningún visitante ve precios: ni en el catálogo ni en la ficha del producto.')}
       ${seccion('Stock mínimo por color', `<div class="card card-p"><div class="grid g4">${mins}</div></div>`, 'Un color con menos unidades en total que el mínimo no se muestra.')}
       ${seccion('Colores sin foto', `<div class="card card-p"><label class="fila-sw">${sw('data-accion="sin-foto"', cfg.ocultar_sin_foto !== false)}<span>Ocultar los colores que no tienen foto</span></label></div>`, 'Cada tarjeta del catálogo es un color; sin foto queda vacía.')}
       ${seccion('Nuevos ingresos (portada)', `<div class="card card-p"><div class="grid g3">

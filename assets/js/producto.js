@@ -50,7 +50,7 @@
           </div>
           <div class="bg-soft border border-line rounded-2xl p-4 flex items-center gap-3">
             <span class="material-symbols-outlined text-brand">sell</span>
-            <div><p class="text-[11px] font-bold uppercase tracking-wider text-muted">Precio mayorista (unidad)</p>${precioHtml(p.precio, true)}<p id="disp" class="text-xs text-muted flex items-center gap-2"></p></div>
+            <div><p class="text-[11px] font-bold uppercase tracking-wider text-muted">${p.precio.oculto ? 'Precio' : 'Precio mayorista (unidad)'}</p>${precioHtml(p.precio, true)}<p id="disp" class="text-xs text-muted flex items-center gap-2"></p></div>
           </div>
           ${unico ? '' : `<div>
             <div class="flex items-center justify-between mb-2"><h2 class="font-extrabold text-sm uppercase tracking-wide text-brand">Color</h2><span id="color-sel" class="text-xs text-muted uppercase"></span></div>

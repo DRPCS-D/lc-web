@@ -23,6 +23,7 @@ module.exports = async function handler(req, res) {
         .map(t => ({ clave: t.clave, etiqueta: t.etiqueta, en_filtro: t.en_filtro !== false, marcas: tipoMarcas.filter(x => x.tipo === t.clave).map(x => x.marca), subgrupos: tipoSub.filter(x => x.tipo === t.clave).map(x => x.subgrupo) })),
       stock_minimo: Object.fromEntries(stockMin.map(s => [s.clave, s.minimo])),
       ocultar_sin_foto: cfg.ocultar_sin_foto !== false,
+      ocultar_precios: cfg.ocultar_precios === true,
       nuevos: cfg.nuevos || null,
       destacados: cfg.destacados || null,
       portada_tiles: cfg.portada_tiles || {},
