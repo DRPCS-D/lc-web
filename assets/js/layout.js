@@ -48,7 +48,7 @@
           <a href="index.html" class="shrink-0" aria-label="La Costa SRL - inicio"><img src="assets/img/logo.svg" alt="La Costa" class="h-4 min-[360px]:h-5 min-[400px]:h-6 sm:h-8 w-auto logo-white"></a>
           <nav class="hidden xl:flex items-stretch h-[68px] self-stretch" aria-label="Principal" id="nav-p"></nav>
           <div class="ml-auto flex items-center gap-1 md:gap-2">
-            <form action="catalogo.html" class="hidden md:flex items-center bg-white rounded-full pl-4 pr-1 py-1 gap-2">
+            <form action="catalogo.html" class="relative hidden md:flex items-center bg-white rounded-full pl-4 pr-1 py-1 gap-2">
               <input name="q" type="search" aria-label="Buscar" class="bg-transparent text-sm text-ink placeholder:text-muted focus:outline-none w-40 lg:w-56" placeholder="Buscar producto, marca o ref.">
               <button class="bg-brand text-white rounded-full w-8 h-8 flex items-center justify-center" aria-label="Buscar"><span class="material-symbols-outlined text-[18px]">search</span></button>
             </form>
@@ -79,12 +79,71 @@
     abrirB.addEventListener('click', () => buscador(true));
     document.getElementById('busq-cerrar').addEventListener('click', () => { buscador(false); abrirB.focus(); });
     bm.addEventListener('keydown', e => { if (e.key === 'Escape') buscador(false); });
+    document.querySelectorAll('header form[action="catalogo.html"]').forEach(autocompletar);
     const btn = document.getElementById('menu-btn'), m = document.getElementById('menu-m');
     btn.addEventListener('click', () => {
       const open = m.classList.toggle('hidden') === false;
       btn.setAttribute('aria-expanded', open);
       btn.firstElementChild.textContent = open ? 'close' : 'menu';
     });
+  }
+
+  // ---------- Autocompletado del buscador ----------
+  function autocompletar(form) {
+    const input = form.querySelector('input[name="q"]'), caja = document.createElement('div');
+    const movil = form.id === 'busq-m';
+    caja.className = 'hidden absolute top-full z-50 bg-white text-ink border border-line shadow-xl overflow-y-auto max-h-[70dvh] text-left '
+      + (movil ? 'inset-x-0' : 'right-0 mt-2 w-96 rounded-2xl');
+    caja.setAttribute('role', 'listbox'); caja.id = (form.id || 'busq-pc') + '-sug';
+    input.setAttribute('autocomplete', 'off'); input.setAttribute('aria-controls', caja.id);
+    form.appendChild(caja);
+    let espera, turno = 0, activo = -1;
+    const items = () => [...caja.querySelectorAll('[role=option]')];
+    const cerrar = () => { turno++; clearTimeout(espera); caja.classList.add('hidden'); activo = -1; };
+    const marcar = i => {
+      const l = items(); activo = l.length ? (i + l.length) % l.length : -1;
+      l.forEach((e, n) => e.classList.toggle('bg-soft', n === activo));
+      if (l[activo]) l[activo].scrollIntoView({ block: 'nearest' });
+    };
+    const opcion = (href, cuerpo) => `<a role="option" href="${href}" class="flex items-center gap-3 px-4 py-2 hover:bg-soft">${cuerpo}</a>`;
+    async function sugerir(texto) {
+      const n = ++turno;
+      try {
+        await configLista;
+        const [alternativas, { marcas = [] }] = await Promise.all([alternativasBusqueda(texto), filtrosApi()]);
+        // Se prueban solo las formas cercanas a lo escrito; las aproximadas quedan para la página de resultados.
+        let productos = [], usado = claveBusqueda(texto);
+        for (const a of alternativas.filter(x => x.tipo !== 'parcial').slice(0, 3)) {
+          const r = await paginaApi({ size: 24, search: a.texto });
+          if (n !== turno) return;
+          const vistos = new Set();
+          productos = porColor(r.items).filter(p => !vistos.has(p.id) && vistos.add(p.id)).slice(0, 6);
+          if (productos.length) { usado = a.texto; break; }
+        }
+        if (n !== turno) return;
+        const deMarca = marcas.filter(m => !marcaOculta(m) && claveBusqueda(m).includes(usado)).slice(0, 3);
+        caja.innerHTML = deMarca.map(m => opcion('catalogo.html?marca=' + encodeURIComponent(m), `<span class="text-[11px] font-bold uppercase text-muted w-12 shrink-0">Marca</span><span class="font-bold text-sm uppercase">${esc(nombreMarca(m))}</span>`)).join('')
+          + productos.map(p => opcion('producto.html?cod=' + encodeURIComponent(p.id) + (p.colorSel ? '&color=' + encodeURIComponent(p.colorSel.nombre) : ''),
+            `${p.imagen ? `<img src="${p.imagen}" alt="" referrerpolicy="no-referrer" class="w-12 h-12 object-contain shrink-0">` : '<span class="w-12 h-12 bg-soft shrink-0"></span>'}<span class="min-w-0"><span class="block font-bold text-sm uppercase truncate">${esc(p.nombre)}</span><span class="block text-xs text-muted truncate">${esc(p.marca)} · ${esc(p.ref)}</span></span>`)).join('')
+          + opcion('catalogo.html?q=' + encodeURIComponent(texto), `<span class="text-sm font-bold text-brand">${productos.length || deMarca.length ? 'Ver todos los resultados' : 'Buscar'} «${esc(texto)}»</span>`);
+        activo = -1; caja.classList.remove('hidden');
+      } catch { cerrar(); }
+    }
+    input.addEventListener('input', () => {
+      clearTimeout(espera); turno++;
+      const texto = input.value.trim();
+      if (texto.length < 3) return cerrar();
+      espera = setTimeout(() => sugerir(texto), 300);
+    });
+    input.addEventListener('keydown', e => {
+      if (caja.classList.contains('hidden')) return;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); marcar(activo + (e.key === 'ArrowDown' ? 1 : activo < 0 ? 0 : -1)); }
+      else if (e.key === 'Enter' && activo >= 0) { e.preventDefault(); location.href = items()[activo].href; }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrar(); }
+    });
+    document.addEventListener('click', e => { if (!form.contains(e.target)) cerrar(); });
+    form.addEventListener('focusout', e => { if (e.relatedTarget && !form.contains(e.relatedTarget)) cerrar(); });
+    form.addEventListener('submit', cerrar);
   }
 
   const pintarCarrito = () => { const n = carrito.leer().length; document.querySelectorAll('[data-carrito-n]').forEach(b => { b.textContent = n; b.classList.toggle('hidden', !n); b.classList.toggle('flex', !!n); }); };

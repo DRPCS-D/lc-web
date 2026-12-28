@@ -430,6 +430,7 @@
       .map(([k, et, ayuda]) => `<label class="field"><span>${esc(et)}</span><input class="input sm num" type="number" min="0" max="999" data-accion="minimo" data-clave="${esc(k)}" value="${minStock[k] != null ? minStock[k] : ''}" placeholder="—"><small class="muted">${ayuda}</small></label>`).join('');
     return `<div class="stack">${cabecera('', 'Reglas de visibilidad', 'Qué productos y colores muestra la web. Los cambios se guardan al instante y se ven en unos minutos.')}
       ${seccion('Precios', `<div class="card card-p"><label class="fila-sw">${sw('data-accion="precios"', cfg.ocultar_precios !== true)}<span>Mostrar los precios en la web</span></label></div>`, 'Apagado, ningún visitante ve precios: ni en el catálogo ni en la ficha del producto.')}
+      ${seccionSinonimos(d)}
       ${seccion('Stock mínimo por color', `<div class="card card-p"><div class="grid g4">${mins}</div></div>`, 'Un color con menos unidades en total que el mínimo no se muestra.')}
       ${seccion('Colores sin foto', `<div class="card card-p"><label class="fila-sw">${sw('data-accion="sin-foto"', cfg.ocultar_sin_foto !== false)}<span>Ocultar los colores que no tienen foto</span></label></div>`, 'Cada tarjeta del catálogo es un color; sin foto queda vacía.')}
       ${seccion('Nuevos ingresos (portada)', `<div class="card card-p"><div class="grid g3">
@@ -440,6 +441,45 @@
         <label class="field" style="grid-column:span 2"><span>Marcas (separadas por coma)</span><input class="input" data-accion="dest-marcas" value="${esc(((cfg.destacados || {}).marcas || []).join(', '))}" placeholder="VIA MARTE, RAMARIM, FREE WAY, FERRACINI"><small class="muted">Tal como figuran en el catálogo. Vacío = los más vendidos en general.</small></label>
         <label class="field"><span>Productos por marca</span><input class="input sm num" type="number" min="1" max="6" data-accion="dest-por" value="${(cfg.destacados || {}).por_marca != null ? cfg.destacados.por_marca : ''}"></label></div></div>`, 'De cada marca se eligen al azar productos distintos entre sus más vendidos; cambian en cada visita.')}</div>`;
   }
+
+  // Buscador: «cuando escriban esto, buscar esto otro».
+  let SN = null; // sinónimo abierto en la ventana
+  const sinonimos = d => (mapas(d).cfg.sinonimos || []);
+  function seccionSinonimos(d) {
+    const filas = [...sinonimos(d)].sort((a, b) => a.de.localeCompare(b.de)).map(x => [`<b>${esc(x.de)}</b>`, esc(x.a),
+      `<button type="button" class="btn btn-outline btn-sm" data-sin="${esc(x.de)}">Editar</button>`]);
+    return seccion('Sinónimos del buscador', `<div style="margin-bottom:10px"><button type="button" class="btn btn-primary" data-sin="">Nuevo sinónimo</button></div>${tabla([{ t: 'Si escriben' }, { t: 'Se busca' }, { t: '', d: 1 }], filas, 'Todavía no hay sinónimos.')}`,
+      'Para palabras que el buscador no corrige solo. Plurales y errores de una letra en marcas ya se resuelven sin cargarlos.');
+  }
+  function abrirSinonimo(de, nuevo) {
+    const x = sinonimos(D).find(s => s.de === de);
+    SN = { de: x ? x.de : null };
+    $('modal-cuerpo').innerHTML = `
+      <div class="modal-head"><div><p class="muted" style="font-size:12px">Buscador</p><h2 style="font-size:18px">${x ? 'Editar sinónimo' : 'Sinónimo nuevo'}</h2></div><button type="button" class="btn btn-ghost btn-icon" data-modal="cerrar" aria-label="Cerrar">✕</button></div>
+      <div class="modal-body"><div class="form">
+        <label class="field"><span>Si escriben</span><input id="sn-de" class="input" value="${esc(x ? x.de : nuevo || '')}" placeholder="ferrarezzi"></label>
+        <label class="field"><span>Se busca</span><input id="sn-a" class="input" value="${esc(x ? x.a : '')}" placeholder="ferracini"></label>
+      </div></div>
+      <div class="modal-pie">${x ? '<button type="button" class="btn btn-ghost" style="margin-right:auto" data-modal="borrar-sinonimo">Eliminar</button>' : ''}<button type="button" class="btn btn-ghost" data-modal="cerrar">Cancelar</button><button type="button" class="btn btn-primary" id="sn-guardar" data-modal="guardar">Guardar</button></div>`;
+    $('modal').classList.remove('hidden');
+    $(x || nuevo ? 'sn-a' : 'sn-de').focus();
+  }
+  async function guardarSinonimo(borrar) {
+    const de = $('sn-de').value.trim().toLowerCase(), a = $('sn-a').value.trim().toLowerCase();
+    if (!borrar && (!de || !a)) return toast('Completá los dos campos.', true);
+    try {
+      D = await cargarDatos(); // por si otra persona cargó sinónimos mientras tanto
+      const lista = sinonimos(D).filter(x => x.de !== SN.de && x.de !== de);
+      if (!borrar) lista.push({ de, a });
+      await guardarConfig('sinonimos', lista);
+      toast(borrar ? 'Sinónimo eliminado.' : 'Sinónimo guardado. En unos minutos se ve en la web.'); cerrarMarca();
+      if (actual() === 'analytics' && AN.datos) $('an-res').innerHTML = pintarAnalytics(AN.datos, ...AN.rangoVisto); else dibujar();
+    } catch (e) { toast(msg(e), true); }
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('#contenido [data-sin], #contenido [data-sin-nuevo]');
+    if (b && D) abrirSinonimo(b.dataset.sin, b.dataset.sinNuevo);
+  });
 
   const SIS = { EU: 'Europea', BR: 'Brasileña' };
   function vMarcas(d) {
@@ -516,7 +556,7 @@
     $('ma-quitar').addEventListener('click', () => { MA.archivo = null; MA.quitarLogo = true; $('ma-archivo').value = ''; $('ma-prev').innerHTML = '<span class="muted">Sin logo</span>'; $('ma-quitar').hidden = true; });
   }
   let TS = null; // tipo cuyos subgrupos se están marcando
-  const cerrarMarca = () => { $('modal').classList.add('hidden'); MA = null; MN = null; BN = null; CU = null; SB = null; if (TS) { TS = null; if (D) dibujar(); } };
+  const cerrarMarca = () => { $('modal').classList.add('hidden'); MA = null; MN = null; BN = null; CU = null; SB = null; SN = null; if (TS) { TS = null; if (D) dibujar(); } };
   function abrirTipoSubs(clave) {
     const t = D.tipos.find(x => x.clave === clave); if (!t) return;
     TS = clave;
@@ -627,11 +667,12 @@
     const tab = e.target.closest('[data-tab]');
     if (tab) { document.querySelectorAll('#modal .tab').forEach(t => t.classList.toggle('on', t === tab)); ['datos', 'portada'].forEach(k => $('tab-' + k).classList.toggle('hidden', k !== tab.dataset.tab)); }
     else if (e.target.id === 'modal' || e.target.closest('[data-modal=cerrar]')) cerrarMarca();
-    else if (e.target.closest('[data-modal=guardar]')) (SB ? guardarSubgrupo() : CU ? guardarCuadro() : BN ? guardarBanner() : MN ? guardarMenu() : guardarMarca());
+    else if (e.target.closest('[data-modal=guardar]')) (SN ? guardarSinonimo() : SB ? guardarSubgrupo() : CU ? guardarCuadro() : BN ? guardarBanner() : MN ? guardarMenu() : guardarMarca());
     else if (e.target.closest('[data-modal=borrar-banner]')) borrarBanner();
+    else if (e.target.closest('[data-modal=borrar-sinonimo]')) guardarSinonimo(true);
     else if (e.target.closest('[data-modal=quitar-lista]')) quitarDeLista();
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && (MA || MN || BN || CU || SB)) cerrarMarca(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && (MA || MN || BN || CU || SB || SN)) cerrarMarca(); });
   document.addEventListener('click', e => { const b = e.target.closest('[data-marca-editar]'); if (b && D) abrirMarca(b.dataset.marcaEditar, b.dataset.enLista); });
 
   // ---- Menú principal del sitio ----
@@ -1150,7 +1191,7 @@
       busquedas: () => `
       <div class="grid g2 an-par">
         ${bloque('Qué se busca', 'Lo que la gente escribe en el buscador.', tabla([{ t: 'Búsqueda' }, { t: 'Veces', d: 1 }], x.busquedas.slice(0, 30).map(r => [esc(r.termino), num(r.n)]), 'Todavía no hay búsquedas.'), 'busquedas')}
-        ${bloque('Búsquedas sin resultados', 'Lo que buscan y no encuentran: pistas de productos o marcas que faltan.', tabla([{ t: 'Búsqueda' }, { t: 'Veces', d: 1 }], sinRes.map(r => [esc(r.termino), num(r.sin)]), 'Ninguna búsqueda quedó sin resultados.'))}
+        ${bloque('Búsquedas sin resultados', 'Lo que buscan y no encuentran: pistas de productos o marcas que faltan.', tabla([{ t: 'Búsqueda' }, { t: 'Veces', d: 1 }, { t: '', d: 1 }], sinRes.map(r => [esc(r.termino), num(r.sin), sinonimos(D).some(x => x.de === r.termino.trim().toLowerCase()) ? grisSi('Con sinónimo') : `<button type="button" class="btn btn-outline btn-sm" data-sin-nuevo="${esc(r.termino)}">Sinónimo</button>`]), 'Ninguna búsqueda quedó sin resultados.'))}
       </div>
       ${bloque('Filtros más usados', 'Cuántas veces se armó un listado con ese filtro (incluye entrar por el menú).', `<div class="grid g3">${['categoría', 'grupo', 'marca'].map(dim => `<div>${tabla([{ t: dim.charAt(0).toUpperCase() + dim.slice(1) }, { t: 'Veces', d: 1 }], filtrosPor(dim).slice(0, 10).map(r => [esc(r.valor), num(r.n)]), 'Sin datos.')}</div>`).join('')}</div>${filtrosPor('tipo').length ? `<div style="margin-top:14px">${tabla([{ t: 'Tipo' }, { t: 'Veces', d: 1 }], filtrosPor('tipo').slice(0, 10).map(r => [esc(r.valor), num(r.n)]))}</div>` : ''}`, 'filtros')}`,
       visitantes: () => `

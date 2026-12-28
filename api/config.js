@@ -24,6 +24,7 @@ module.exports = async function handler(req, res) {
       stock_minimo: Object.fromEntries(stockMin.map(s => [s.clave, s.minimo])),
       ocultar_sin_foto: cfg.ocultar_sin_foto !== false,
       ocultar_precios: cfg.ocultar_precios === true,
+      sinonimos: Array.isArray(cfg.sinonimos) ? cfg.sinonimos : [],
       nuevos: cfg.nuevos || null,
       destacados: cfg.destacados || null,
       portada_tiles: cfg.portada_tiles || {},

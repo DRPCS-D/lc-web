@@ -15,7 +15,7 @@ configLista.then(function () {
     $('orden').querySelectorAll('option[value^="precio_"]').forEach(o => o.remove());
     if (/^precio_/.test(S.orden)) S.orden = 'vendidos';
   }
-  let pedido = 0, marcas = [], cur = null, mostradas = 0, reserva = [];
+  let pedido = 0, marcas = [], cur = null, mostradas = 0, reserva = [], hallazgo = 'igual';
   // Tarjetas por fila según el ancho (2, 3 o 4): se muestran solo filas completas.
   const columnas = () => Math.max(1, getComputedStyle($('grid')).gridTemplateColumns.split(' ').filter(Boolean).length);
   // Trae de más y deja en reserva lo que no completa la fila; esas tarjetas salen en el siguiente «Ver más».
@@ -26,6 +26,35 @@ configLista.then(function () {
     const total = mostradas + reserva.length;
     const tomar = cur.fin ? reserva.length : reserva.length - (total % cols);
     return reserva.splice(0, tomar);
+  }
+
+  const nuevoCursor = search => { cur = crearCursor({ search, marca: S.marca, grupos: S.grupos, cats: S.cat, tipos: S.tipos, orden: S.orden }); reserva = []; };
+  const aviso = html => { $('estado').innerHTML = html; };
+
+  // Primer tramo de un listado. Con texto buscado se prueban sus alternativas hasta que una traiga productos.
+  async function primerTramo(n) {
+    hallazgo = 'igual';
+    if (!S.q) { nuevoCursor(''); return { tarjetas: await siguienteTramo(), texto: '' }; }
+    for (const a of await alternativasBusqueda(S.q)) {
+      if (n !== pedido) break;
+      nuevoCursor(a.texto);
+      const tarjetas = await siguienteTramo();
+      if (tarjetas.length) { hallazgo = a.tipo; return { tarjetas, texto: a.texto }; }
+    }
+    // Ni parecido: sin otros filtros puestos, se muestra lo más vendido para no dejar la página vacía.
+    if (n === pedido && !S.cat.length && !S.tipos.length && !S.marca && !S.grupos.length) {
+      hallazgo = 'nada'; nuevoCursor('');
+      return { tarjetas: await siguienteTramo(), texto: '' };
+    }
+    hallazgo = 'vacio';
+    return { tarjetas: [], texto: '' };
+  }
+  function explicar(texto) {
+    const q = `<b class="text-ink">«${esc(S.q)}»</b>`;
+    if (hallazgo === 'corregido') aviso(`No encontramos ${q}. Te mostramos resultados de <b class="text-ink">«${esc(texto)}»</b>.`);
+    else if (hallazgo === 'parcial') aviso(`No encontramos ${q}. Te mostramos productos parecidos: <b class="text-ink">«${esc(texto)}»</b>.`);
+    else if (hallazgo === 'nada') aviso(`No encontramos ${q}. Mirá lo más vendido o <a class="text-brand font-bold underline" href="${waUrl('Hola, busco: ' + S.q)}" target="_blank" rel="noopener">consultanos por WhatsApp</a>.`);
+    else aviso('');
   }
 
   const check = (val, label, on) => `<label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" value="${val}" ${on ? 'checked' : ''}> ${label}</label>`;
@@ -69,16 +98,16 @@ configLista.then(function () {
   async function cargar(mas) {
     const n = ++pedido;
     chips(); url();
-    if (!mas) { cur = crearCursor({ search: S.q, marca: S.marca, grupos: S.grupos, cats: S.cat, tipos: S.tipos, orden: S.orden }); mostradas = 0; reserva = []; $('estado').textContent = ''; $('pag').innerHTML = ''; $('vacio').classList.add('hidden'); $('grid').classList.remove('hidden'); $('grid').innerHTML = skeletons(12); }
+    if (!mas) { mostradas = 0; aviso(''); $('pag').innerHTML = ''; $('vacio').classList.add('hidden'); $('grid').classList.remove('hidden'); $('grid').innerHTML = skeletons(12); }
     else { const b = $('mas'); if (b) b.remove(); $('grid').insertAdjacentHTML('beforeend', skeletons(8)); }
     try {
-      const tarjetas = await siguienteTramo();
+      const primero = mas ? null : await primerTramo(n);
+      const tarjetas = mas ? await siguienteTramo() : primero.tarjetas;
       if (n !== pedido) return;
       mostradas += tarjetas.length;
       const html = tarjetas.map(cardApi).join('');
       if (mas) { $('grid').querySelectorAll('.sk-card').forEach(e => e.remove()); $('grid').insertAdjacentHTML('beforeend', html); } else $('grid').innerHTML = html;
-      $('estado').textContent = '';
-      if (!mas) registrar();
+      if (!mas) { explicar(primero.texto); registrar(); }
       $('vacio').classList.toggle('hidden', mostradas > 0);
       $('grid').classList.toggle('hidden', mostradas === 0);
       pie();
@@ -92,7 +121,7 @@ configLista.then(function () {
   // Estadísticas: cada vez que arranca un listado nuevo se anotan la búsqueda (con cuántos resultados dio) y los filtros activos.
   function registrar() {
     if (!window.lcTrack) return;
-    if (S.q) lcTrack('busqueda', { termino: S.q, resultados: mostradas });
+    if (S.q) lcTrack('busqueda', { termino: S.q, resultados: ['igual', 'corregido'].includes(hallazgo) ? mostradas : 0 });
     S.cat.forEach(v => lcTrack('filtro', { dim: 'categoría', valor: CATEGORIAS[v] || v }));
     S.tipos.forEach(v => lcTrack('filtro', { dim: 'tipo', valor: (TIPOS[v] && TIPOS[v].label) || v }));
     S.grupos.forEach(v => lcTrack('filtro', { dim: 'grupo', valor: GRUPO_LABEL[v] || v }));

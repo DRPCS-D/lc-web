@@ -54,7 +54,7 @@ function armarMenu(items) {
   return tops.map(t => ({ etiqueta: t.etiqueta, href: menuHref(t), hijos: items.filter(h => h.padre_id === t.id).map(h => ({ etiqueta: h.etiqueta, href: menuHref(h) })) }));
 }
 // ---- Configuración desde la base (api/config.js). Los valores de arriba son el respaldo si no responde. ----
-const CONFIG = { subCat: {}, stockMinimo: { calzado: 6, '*': 4 }, ocultarSinFoto: true, ocultarPrecios: false, nuevos: { total: 8, por_marca: 2, pool: 100 }, destacados: { marcas: ['VIA MARTE', 'RAMARIM', 'FREE WAY', 'FERRACINI'], por_marca: 2 }, banners: null, marcas: null, tallesMarca: {}, marcasInfo: {}, marcasOcultas: [], menu: null };
+const CONFIG = { subCat: {}, stockMinimo: { calzado: 6, '*': 4 }, ocultarSinFoto: true, ocultarPrecios: false, sinonimos: [], nuevos: { total: 8, por_marca: 2, pool: 100 }, destacados: { marcas: ['VIA MARTE', 'RAMARIM', 'FREE WAY', 'FERRACINI'], por_marca: 2 }, banners: null, marcas: null, tallesMarca: {}, marcasInfo: {}, marcasOcultas: [], menu: null };
 function aplicarConfig(c) {
   if (Array.isArray(c.categorias) && c.categorias.length) {
     Object.keys(CATEGORIAS).forEach(k => delete CATEGORIAS[k]);
@@ -72,6 +72,7 @@ function aplicarConfig(c) {
   if (c.stock_minimo && Object.keys(c.stock_minimo).length) CONFIG.stockMinimo = c.stock_minimo;
   if (typeof c.ocultar_sin_foto === 'boolean') CONFIG.ocultarSinFoto = c.ocultar_sin_foto;
   CONFIG.ocultarPrecios = c.ocultar_precios === true;
+  if (Array.isArray(c.sinonimos)) CONFIG.sinonimos = c.sinonimos;
   if (c.nuevos) CONFIG.nuevos = { ...CONFIG.nuevos, ...c.nuevos };
   if (c.destacados) CONFIG.destacados = { ...CONFIG.destacados, ...c.destacados };
   if (Array.isArray(c.banners) && c.banners.length) CONFIG.banners = c.banners;
@@ -201,6 +202,65 @@ async function paginaApi({ page = 1, size = 24, search, marca, grupo, cats = [],
   if (ex.length) a.p_excluir_subgrupos = ex;
   const r = await rpc('page', a);
   return { ...r, items: r.items.map(mapProducto) };
+}
+
+// ---- Buscador tolerante a errores ----
+// La API exige que cada palabra figure tal cual en el producto. Acá se arman formas alternativas de lo escrito,
+// de la más fiel a la más libre; quien busca las prueba en orden hasta que una traiga resultados.
+const RELLENO = new Set(['en', 'de', 'del', 'para', 'con', 'el', 'la', 'los', 'las', 'un', 'una', 'y', 'talle', 'numero', 'nro']);
+// Sin tildes (la ñ se conserva), en minúsculas y con un solo espacio.
+const limpiarBusqueda = s => String(s || '').toLowerCase().replace(/ñ/g, '\u0001').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\u0001/g, 'ñ').replace(/\s+/g, ' ').trim();
+// La búsqueda es por fragmento, así que sacar la «s» final nunca pierde resultados («zapatillas» → «zapatilla»).
+const sinS = w => (w.length >= 5 && w.endsWith('s') ? w.slice(0, -1) : w);
+const claveBusqueda = s => limpiarBusqueda(s).split(' ').map(sinS).join(' ');
+function conSinonimos(texto) {
+  let t = ` ${claveBusqueda(texto)} `;
+  [...CONFIG.sinonimos].sort((a, b) => b.de.length - a.de.length).forEach(x => { t = t.split(` ${claveBusqueda(x.de)} `).join(` ${claveBusqueda(x.a)} `); });
+  return t.trim();
+}
+// Distancia entre dos palabras (letras agregadas, quitadas, cambiadas o invertidas).
+function distancia(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+  }
+  return d[a.length][b.length];
+}
+// Palabra de marca o subgrupo más parecida a la escrita; si ninguna está cerca, queda igual.
+function corregir(palabra, vocabulario) {
+  if (palabra.length < 4 || /\d/.test(palabra) || vocabulario.includes(palabra)) return palabra;
+  const tope = palabra.length >= 7 ? 2 : 1;
+  let mejor = palabra, menor = tope + 1;
+  for (const v of vocabulario) if (Math.abs(v.length - palabra.length) <= tope) { const n = distancia(palabra, v); if (n < menor) { menor = n; mejor = v; } }
+  return mejor;
+}
+// Devuelve [{ texto, tipo }]: 'igual' (lo mismo, sin avisar), 'corregido' o 'parcial' (solo una de las palabras).
+async function alternativasBusqueda(q) {
+  const { marcas = [], subgrupos = [] } = await filtrosApi().catch(() => ({}));
+  const vocabulario = [...new Set([...marcas, ...subgrupos].flatMap(x => claveBusqueda(x).split(/[^a-zñ]+/)).filter(w => w.length >= 4))];
+  const deMarca = marcas.flatMap(x => claveBusqueda(x).split(' '));
+  const peso = w => (deMarca.includes(w) ? 2 : vocabulario.includes(w) ? 1 : 0);
+  const lista = [], agregar = (texto, tipo) => { if (texto && !lista.some(x => x.texto === texto)) lista.push({ texto, tipo }); };
+  const base = conSinonimos(q);
+  agregar(base, base === claveBusqueda(q) ? 'igual' : 'corregido');
+  // Palabra repetida pegada («lupolupo»), relleno y «talle 19» / «en 19» (el buscador no filtra por talle).
+  const limpio = conSinonimos(base.replace(/\b(?:en|talle|numero|nro) \d{1,2}\b/g, ' ').split(' ').filter(w => w && !RELLENO.has(w)).map(w => w.replace(/^([a-zñ]{3,})\1$/, '$1')).join(' '));
+  agregar(limpio, 'corregido');
+  const palabras = limpio.split(' ').filter(Boolean);
+  agregar(conSinonimos(palabras.map(w => (w.length >= 6 && /es$/.test(limpiarBusqueda(q)) && w.endsWith('e') ? w.slice(0, -1) : w)).join(' ')), 'corregido');
+  const letras = palabras.map(w => (vocabulario.includes(w) ? w : w.replace(/z/g, 's')));
+  agregar(conSinonimos(letras.join(' ')), 'corregido');
+  agregar(conSinonimos(letras.map(w => corregir(w, vocabulario)).join(' ')), 'corregido');
+  agregar(conSinonimos(letras.map(w => (vocabulario.includes(w) ? w : w.replace(/v/g, 'b'))).join(' ')), 'corregido');
+  agregar(conSinonimos(letras.map(w => (vocabulario.includes(w) ? w : w.replace(/b/g, 'v'))).join(' ')), 'corregido');
+  agregar(letras.filter(w => !/^\d{1,2}$/.test(w)).join(' '), 'corregido');
+  // Nada con todas las palabras: se prueba con una sola, primero las que son marca o subgrupo.
+  if (palabras.length > 1) letras.map(w => corregir(w, vocabulario)).filter(w => w.length >= 3 && !/^\d+$/.test(w))
+    .sort((a, b) => peso(b) - peso(a) || b.length - a.length)
+    .forEach(w => agregar(conSinonimos(w), 'parcial'));
+  return lista;
 }
 
 async function productoPorCodigo(cod) {
