@@ -18,11 +18,11 @@
     const active = h.dataset.active;
     const CHEV = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
     const navDe = menu => menu.map(it => {
-      const cls = `h-full flex items-center gap-1 px-4 text-[13px] font-bold uppercase tracking-wider text-white border-b-[3px] transition-colors hover:bg-white/15 ${esActivo(it.href) ? 'border-white' : 'border-transparent'}`;
+      const cls = `h-full flex items-center gap-1 px-2.5 xl:px-4 whitespace-nowrap text-[13px] font-bold uppercase tracking-wider text-white border-b-[3px] transition-colors hover:bg-white/15 ${esActivo(it.href) ? 'border-white' : 'border-transparent'}`;
       if (!it.hijos.length) return `<a href="${esc(it.href)}" class="${cls}">${esc(it.etiqueta)}</a>`;
       // Panel a todo el ancho de la cabecera: las opciones bajan en 3 columnas y «Ver todo» va al enlace del botón principal.
       return `<div class="h-full group"><a href="${esc(it.href)}" class="${cls} group-hover:border-white" aria-haspopup="true">${esc(it.etiqueta)}${CHEV}</a>
-        <div class="hidden group-hover:block group-focus-within:block absolute inset-x-0 top-full bg-white text-ink border-t-4 border-brand-dark shadow-xl z-50">
+        <div class="hidden [@media(hover:hover)]:group-hover:block group-focus-within:block group-[.abierto]:block absolute inset-x-0 top-full bg-white text-ink border-t-4 border-brand-dark shadow-xl z-50">
           <div class="max-w-7xl mx-auto px-4 pt-5 pb-7">
             <div class="flex items-center justify-between gap-4 px-3 pb-2">
               <p class="text-xs font-bold uppercase tracking-wider text-muted">Categorías</p>
@@ -59,17 +59,17 @@
         </div>
       </div>
       <header class="sticky top-0 z-50 bg-brand shadow-md">
-        <div class="relative xl:static max-w-7xl mx-auto px-4 h-[68px] flex items-center justify-between gap-3 sm:gap-4">
-          <button id="menu-btn" type="button" aria-label="Abrir menú" aria-expanded="false" class="xl:hidden p-1 -ml-1 text-white flex"><span class="material-symbols-outlined text-[30px]">menu</span></button>
-          <a href="index.html" class="shrink-0" aria-label="La Costa SRL - inicio"><img src="assets/img/logo.svg" alt="La Costa" class="h-4 min-[360px]:h-5 min-[400px]:h-6 sm:h-8 w-auto logo-white"></a>
-          <nav class="hidden xl:flex items-stretch h-[68px] self-stretch" aria-label="Principal" id="nav-p"></nav>
+        <div class="relative lg:static max-w-7xl mx-auto px-4 h-[68px] flex items-center justify-between gap-3 sm:gap-4">
+          <button id="menu-btn" type="button" aria-label="Abrir menú" aria-expanded="false" class="lg:hidden p-1 -ml-1 text-white flex"><span class="material-symbols-outlined text-[30px]">menu</span></button>
+          <a href="index.html" class="shrink-0" aria-label="La Costa SRL - inicio"><img src="assets/img/logo.svg" alt="La Costa" class="h-4 min-[360px]:h-5 min-[400px]:h-6 sm:h-8 lg:h-7 xl:h-8 w-auto logo-white"></a>
+          <nav class="hidden lg:flex items-stretch h-[68px] self-stretch" aria-label="Principal" id="nav-p"></nav>
           <div class="ml-auto flex items-center gap-1 md:gap-2">
             <form action="catalogo.html" class="relative hidden md:flex items-center bg-white rounded-full pl-4 pr-1 py-1 gap-2">
-              <input name="q" type="search" aria-label="Buscar" class="bg-transparent text-sm text-ink placeholder:text-muted focus:outline-none w-40 lg:w-56" placeholder="Buscar producto, marca o ref.">
+              <input name="q" type="search" aria-label="Buscar" class="bg-transparent text-sm text-ink placeholder:text-muted focus:outline-none w-40 lg:w-36 xl:w-56" placeholder="Buscar producto, marca o ref.">
               <button class="bg-brand text-white rounded-full w-8 h-8 flex items-center justify-center" aria-label="Buscar"><span class="material-symbols-outlined text-[18px]">search</span></button>
             </form>
             <button id="busq-abrir" type="button" aria-label="Buscar" aria-expanded="false" class="md:hidden p-1 text-white flex"><span class="material-symbols-outlined text-[28px]">search</span></button>
-            <a href="carrito.html" aria-label="Cotizar" class="relative p-1 text-white flex items-center gap-1.5"><span class="material-symbols-outlined text-[28px]">local_shipping</span><span class="hidden md:inline font-bold text-sm">Cotizar</span><span data-carrito-n class="hidden absolute -top-0.5 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-white text-brand text-[11px] font-bold items-center justify-center"></span></a>
+            <a href="carrito.html" aria-label="Cotizar" class="relative p-1 text-white flex items-center gap-1.5"><span class="material-symbols-outlined text-[28px]">local_shipping</span><span class="hidden md:inline lg:hidden xl:inline font-bold text-sm">Cotizar</span><span data-carrito-n class="hidden absolute -top-0.5 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-white text-brand text-[11px] font-bold items-center justify-center"></span></a>
           </div>
           <form id="busq-m" action="catalogo.html" class="hidden md:!hidden absolute inset-0 z-10 bg-brand items-center gap-1 px-2">
             <button id="busq-cerrar" type="button" aria-label="Cerrar búsqueda" class="p-1 text-white flex"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
@@ -78,7 +78,7 @@
             </div>
           </form>
         </div>
-        <div id="menu-m" class="hidden xl:hidden bg-white text-ink border-t-4 border-brand-dark pb-4 max-h-[calc(100dvh-68px)] overflow-y-auto">
+        <div id="menu-m" class="hidden lg:hidden bg-white text-ink border-t-4 border-brand-dark pb-4 max-h-[calc(100dvh-68px)] overflow-y-auto">
           <div id="nav-m-lista"></div>
         </div>
       </header>`;
@@ -103,6 +103,27 @@
     abrirB.addEventListener('click', () => buscador(true));
     document.getElementById('busq-cerrar').addEventListener('click', () => { buscador(false); abrirB.focus(); });
     bm.addEventListener('keydown', e => { if (e.key === 'Escape') buscador(false); });
+    // Tablet (con el dedo no hay «hover»): el primer toque en un botón abre su panel y el segundo entra a la sección.
+    const nav = document.getElementById('nav-p');
+    let conDedo = false;
+    const plegarPaneles = salvo => nav.querySelectorAll('.abierto').forEach(g => {
+      if (g === salvo) return;
+      g.classList.remove('abierto');
+      if (g.contains(document.activeElement)) document.activeElement.blur();
+    });
+    document.addEventListener('pointerdown', e => {
+      conDedo = e.pointerType !== 'mouse';
+      plegarPaneles(e.target.closest('#nav-p .group'));
+    });
+    nav.addEventListener('click', e => {
+      const a = e.target.closest('[aria-haspopup]'), tocado = conDedo;
+      conDedo = false; // con teclado no hay toque previo
+      if (!a || !tocado || a.parentElement.classList.contains('abierto')) return;
+      e.preventDefault();
+      plegarPaneles(a.parentElement);
+      a.parentElement.classList.add('abierto');
+    });
+    window.addEventListener('pageshow', () => plegarPaneles());
     document.querySelectorAll('header form[action="catalogo.html"]').forEach(autocompletar);
     const btn = document.getElementById('menu-btn'), m = document.getElementById('menu-m');
     btn.addEventListener('click', () => {

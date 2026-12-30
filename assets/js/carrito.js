@@ -78,7 +78,7 @@
   });
   const logoPng = () => new Promise(res => {
     const im = new Image();
-    im.onload = () => { const c = document.createElement('canvas'); c.width = 800; c.height = 77; const g = c.getContext('2d'); g.fillStyle = '#9f1814'; g.fillRect(0, 0, 800, 77); g.drawImage(im, 0, 0, 800, 77); res(c.toDataURL('image/jpeg', .92)); };
+    im.onload = () => { const c = document.createElement('canvas'); c.width = 800; c.height = 98; const g = c.getContext('2d'); g.fillStyle = '#9f1814'; g.fillRect(0, 0, 800, 98); g.drawImage(im, 0, 0, 800, 98); res(c.toDataURL('image/jpeg', .92)); };
     im.onerror = () => res(null); im.src = 'assets/img/logo.svg';
   });
 
@@ -100,7 +100,7 @@
     const W = 210, M = 14, TX = M + 30, ANCHO = W - M - TX, TOP = 44, MAX_Y = 282, LH = 4.3;
     const cabecera = primera => {
       doc.setFillColor(159, 24, 20); doc.rect(0, 0, W, 28, 'F');
-      if (logo) doc.addImage(logo, 'JPEG', M, 10.5, 62, 5.97);
+      if (logo) doc.addImage(logo, 'JPEG', M, 10.5, 48.7, 5.97);
       doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(11);
       doc.text('LISTA DE PRODUCTOS', W - M, 12, { align: 'right' });
       doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
