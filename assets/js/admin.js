@@ -150,7 +150,7 @@
   const seccion = (titulo, cuerpo, nota) => `<section><div class="sec-head"><h2>${titulo}</h2>${nota ? `<p>${nota}</p>` : ''}</div>${cuerpo}</section>`;
   const insignia = (txt, tono) => `<span class="badge ${tono || 'ok'}">${esc(txt)}</span>`;
   const tabla = (cols, filas, vacio) => filas.length
-    ? `<div class="tabla"><table><thead><tr>${cols.map(c => `<th class="${c.d ? 'r' : ''}">${esc(c.t || c)}</th>`).join('')}</tr></thead><tbody>${filas.map(f => `<tr>${f.map((v, i) => `<td class="${cols[i].d ? 'r' : ''}">${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+    ? `<div class="tabla"><table><thead><tr>${cols.map(c => `<th class="${c.d ? 'r' : ''}">${esc(c.t ?? c)}</th>`).join('')}</tr></thead><tbody>${filas.map(f => `<tr>${f.map((v, i) => `<td class="${cols[i].d ? 'r' : ''}">${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
     : `<p class="vacio">${vacio || 'Sin datos.'}</p>`;
   const cabecera = (kicker, titulo, texto) => `<div class="page-head"><div><h1>${titulo}</h1><p>${texto}</p></div></div>`;
   const grisSi = (txt) => `<span class="muted">${txt}</span>`;
@@ -179,6 +179,7 @@
     const reglas = [
       ['Stock mínimo por color', [...d.stockMin].sort((a, b) => (a.clave === '*') - (b.clave === '*')).map(s => `${s.clave === '*' ? 'Resto' : esc(catEt[s.clave] || s.clave)}: <b>${s.minimo}</b>`).join(' · '), 'Un color con menos unidades en total no se muestra.'],
       ['Precios en la web', cfg.ocultar_precios === true ? '<b>Ocultos</b>' : 'Se muestran', 'Catálogo y ficha del producto.'],
+      ['Temporadas ocultas', TEMPORADAS.filter(t => (cfg.temporadas_ocultas || []).includes(t[0])).map(t => `<b>${t[1]}</b>`).join(' · ') || 'Ninguna', 'Según la temporada de cada producto.'],
       ['Colores sin foto', cfg.ocultar_sin_foto === false ? 'Se muestran' : '<b>Se ocultan</b>', 'Cada tarjeta es un color con foto.'],
       ['Nuevos ingresos', cfg.nuevos ? `<b>${cfg.nuevos.total}</b> tarjetas, máx. <b>${cfg.nuevos.por_marca}</b> por marca, de los últimos <b>${cfg.nuevos.pool}</b> productos` : '—', 'Los de id más alto de la base.'],
     ];
@@ -260,6 +261,10 @@
     try {
       if (a === 'sin-foto') { await guardarConfig('ocultar_sin_foto', el.checked); }
       else if (a === 'precios') { await guardarConfig('ocultar_precios', !el.checked); }
+      else if (a === 'temporada') {
+        const ocultas = TEMPORADAS.map(t => t[0]).filter(k => !document.querySelector(`[data-accion="temporada"][data-clave="${k}"]`).checked);
+        await guardarConfig('temporadas_ocultas', ocultas);
+      }
       else if (a === 'wa') {
         const n = el.value.replace(/\D/g, ''); if (!/^\d{8,15}$/.test(n)) throw new Error('Escribí el número completo con código de país, solo dígitos (ej.: 595983715488).');
         await guardarConfig('whatsapp', { numero: n }); el.value = n;
@@ -430,6 +435,7 @@
       .map(([k, et, ayuda]) => `<label class="field"><span>${esc(et)}</span><input class="input sm num" type="number" min="0" max="999" data-accion="minimo" data-clave="${esc(k)}" value="${minStock[k] != null ? minStock[k] : ''}" placeholder="—"><small class="muted">${ayuda}</small></label>`).join('');
     return `<div class="stack">${cabecera('', 'Reglas de visibilidad', 'Qué productos y colores muestra la web. Los cambios se guardan al instante y se ven en unos minutos.')}
       ${seccion('Precios', `<div class="card card-p"><label class="fila-sw">${sw('data-accion="precios"', cfg.ocultar_precios !== true)}<span>Mostrar los precios en la web</span></label></div>`, 'Apagado, ningún visitante ve precios: ni en el catálogo ni en la ficha del producto.')}
+      ${seccion('Temporadas', `<div class="card card-p">${TEMPORADAS.map(([k, n]) => `<label class="fila-sw">${sw(`data-accion="temporada" data-clave="${k}"`, !(cfg.temporadas_ocultas || []).includes(k))}<span>${n}</span></label>`).join('')}</div>`, 'Apagá la que está fuera de época y sus productos dejan de verse. Los de todo el año (atemporada) se muestran siempre.')}
       ${seccionSinonimos(d)}
       ${seccion('Stock mínimo por color', `<div class="card card-p"><div class="grid g4">${mins}</div></div>`, 'Un color con menos unidades en total que el mínimo no se muestra.')}
       ${seccion('Colores sin foto', `<div class="card card-p"><label class="fila-sw">${sw('data-accion="sin-foto"', cfg.ocultar_sin_foto !== false)}<span>Ocultar los colores que no tienen foto</span></label></div>`, 'Cada tarjeta del catálogo es un color; sin foto queda vacía.')}
@@ -481,21 +487,24 @@
     if (b && D) abrirSinonimo(b.dataset.sin, b.dataset.sinNuevo);
   });
 
+  const TEMPORADAS = [['VERANO', 'Verano'], ['INVIERNO', 'Invierno']]; // «Atemporada» se muestra siempre
   const SIS = { EU: 'Europea', BR: 'Brasileña' };
   function vMarcas(d) {
     const info = Object.fromEntries(d.marcasInfo.map(m => [m.marca.trim().toUpperCase(), m]));
-    const portada = Object.fromEntries([...d.marcas, ...d.grilla].filter(m => m.activo).map(m => [m.marca.trim().toUpperCase(), m]));
+    const enLista = lista => new Set(lista.filter(m => m.activo).map(m => m.marca.trim().toUpperCase()));
+    const enCinta = enLista(d.marcas), enGrilla = enLista(d.grilla);
     const catEt = mapas(d).catEt;
     const nombres = [...new Set([...d.marcasApi, ...d.marcasInfo.map(m => m.marca)])].sort((a, b) => a.localeCompare(b));
     const filas = nombres.map(m => {
-      const i = info[m.trim().toUpperCase()] || {}, p = portada[m.trim().toUpperCase()];
-      const enPortada = !!(p && p.activo);
+      const i = info[m.trim().toUpperCase()] || {}, clave = m.trim().toUpperCase();
+      const donde = [enCinta.has(clave) && 'Cinta', enGrilla.has(clave) && 'Nuestras marcas'].filter(Boolean);
+      const enPortada = donde.length > 0;
       return `<tr data-n="${esc(m.toLowerCase())}" data-s="${i.sistema || ''}" data-l="${i.logo ? 1 : 0}" data-p="${enPortada ? 1 : 0}" data-o="${i.oculta ? 1 : 0}">
         <td>${i.logo ? `<img class="logo-mini" src="${esc(i.logo)}" alt="" loading="lazy">` : '<span class="logo-mini vacio"></span>'}</td>
         <td><b>${esc(m)}</b>${i.nombre_visible ? `<br><span class="muted">Se muestra como «${esc(i.nombre_visible)}»</span>` : ''}${d.marcasApi.includes(m) ? '' : '<br>' + insignia('Ya no está en el sistema', 'no')}</td>
         <td>${i.sistema ? insignia(SIS[i.sistema], 'pri') : grisSi('—')}</td>
         <td>${i.sistema ? (i.categorias_talle || []).map(c => esc(catEt[c] || c)).join(', ') || grisSi('Ninguna') : grisSi('—')}</td>
-        <td>${enPortada ? insignia('Sí') : grisSi('—')}</td>
+        <td>${enPortada ? donde.map(x => insignia(x)).join(' ') : grisSi('—')}</td>
         <td>${i.oculta ? insignia('Desactivada', 'rojo') : insignia('Activa')}</td>
         <td class="r"><button class="btn btn-outline btn-sm" data-marca-editar="${esc(m)}">Editar</button></td></tr>`;
     }).join('');
@@ -539,7 +548,7 @@
             <label class="fila-sw field" style="padding-top:4px">${sw('id="ma-cinta"', !!(p && p.activo))}<span style="margin:0;font-size:14px;color:var(--foreground)">Mostrar en la cinta de logos</span></label>
             <label class="fila-sw field" style="padding-top:4px">${sw('id="ma-grilla"', !!(g && g.activo))}<span style="margin:0;font-size:14px;color:var(--foreground)">Mostrar en «Nuestras marcas»</span></label>
           </div>
-          <p class="muted" style="font-size:12px">El orden se cambia arrastrando el asa, en Portada.</p>
+          <p class="muted" style="font-size:12px">En la cinta, las marcas nuevas van al final. El orden de «Nuestras marcas» se cambia en Portada.</p>
           <label class="field"><span>Nombre para mostrar en la portada</span><input id="ma-nombre" class="input" value="${esc((i && i.nombre_visible) || '')}" placeholder="${esc(marca)}"><small class="muted">Vacío = se usa el nombre del sistema.</small></label>
           <div class="ma-logo"><div id="ma-prev" class="ma-prev">${i && i.logo ? `<img src="${esc(i.logo)}" alt="">` : '<span class="muted">Sin logo</span>'}</div>
             <div><span class="lbl">Logo</span><p class="muted" style="font-size:12px;margin:2px 0 8px">PNG o WebP con fondo transparente, ancho mínimo 150 px, hasta 1 MB. Aparece en «Nuestras marcas» de la portada.</p>
@@ -1074,8 +1083,7 @@
     const pestanas = [
       ['banners', 'Banners', 'Arrastrá el asa para cambiar el orden. Tocá un banner para editarlo: imágenes, enlace, fechas y si se muestra.', () => listaBanners(d)],
       ['cuadros', 'Cuadros de categorías', 'Los cuadros de «Compra por categoría». Tocá uno para cambiar su foto o a dónde lleva.', () => listaCuadros(d)],
-      ['marcas_cinta', 'Cinta de marcas', 'La franja de logos que corre bajo el banner. Arrastrá el asa para cambiar el orden y tocá una marca para editarla.', () => listaMarcas(d, 'marcas_cinta')],
-      ['marcas_grilla', 'Nuestras marcas', 'Los cuadros con logos de la portada y de /empresa. Es independiente de la cinta.', () => listaMarcas(d, 'marcas_grilla')]];
+      ['marcas_grilla', 'Nuestras marcas', 'Los cuadros con logos de la portada y de /empresa. La cinta de logos bajo el banner se maneja en Marcas.', () => listaMarcas(d, 'marcas_grilla')]];
     const [, , nota, cuerpo] = pestanas.find(p => p[0] === PT) || pestanas[0];
     return `<div class="stack">${cabecera('', 'Portada', 'Las secciones de la página de inicio. Los cambios se ven en la web en unos minutos.')}
       <div class="tabs pagina" role="tablist">${pestanas.map(([k, n]) => `<button type="button" role="tab" aria-selected="${k === PT}" class="tab ${k === PT ? 'on' : ''}" data-ptab="${k}">${n}</button>`).join('')}</div>
