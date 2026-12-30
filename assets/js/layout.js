@@ -20,16 +20,32 @@
     const navDe = menu => menu.map(it => {
       const cls = `h-full flex items-center gap-1 px-4 text-[13px] font-bold uppercase tracking-wider text-white border-b-[3px] transition-colors hover:bg-white/15 ${esActivo(it.href) ? 'border-white' : 'border-transparent'}`;
       if (!it.hijos.length) return `<a href="${esc(it.href)}" class="${cls}">${esc(it.etiqueta)}</a>`;
-      return `<div class="relative h-full group"><a href="${esc(it.href)}" class="${cls}" aria-haspopup="true">${esc(it.etiqueta)}${CHEV}</a>
-        <div class="hidden group-hover:grid group-focus-within:grid grid-flow-col gap-x-2 absolute left-0 top-full ${it.hijos.length > 1 ? 'min-w-[440px]' : 'min-w-[220px]'} bg-white text-ink rounded-b-xl shadow-xl border border-line border-t-0 py-2 px-2 z-50" style="grid-template-rows:repeat(${Math.ceil(it.hijos.length / 2)},auto)">
-          ${it.hijos.map(h => `<a href="${esc(h.href)}" class="block px-5 py-2 text-sm font-semibold normal-case tracking-normal hover:bg-soft hover:text-brand ${esActivo(h.href) ? 'text-brand' : ''}">${esc(h.etiqueta)}</a>`).join('')}
+      // Panel a todo el ancho de la cabecera: las opciones bajan en 3 columnas y «Ver todo» va al enlace del botón principal.
+      return `<div class="h-full group"><a href="${esc(it.href)}" class="${cls} group-hover:border-white" aria-haspopup="true">${esc(it.etiqueta)}${CHEV}</a>
+        <div class="hidden group-hover:block group-focus-within:block absolute inset-x-0 top-full bg-white text-ink border-t-4 border-brand-dark shadow-xl z-50">
+          <div class="max-w-7xl mx-auto px-4 pt-5 pb-7">
+            <div class="flex items-center justify-between gap-4 px-3 pb-2">
+              <p class="text-xs font-bold uppercase tracking-wider text-muted">Categorías</p>
+              <a href="${esc(it.href)}" class="flex items-center gap-1.5 text-sm font-bold text-brand hover:underline" aria-label="Ver todo ${esc(it.etiqueta)}">Ver todo <span aria-hidden="true">→</span></a>
+            </div>
+            <div class="grid grid-flow-col grid-cols-3 gap-x-7" style="grid-template-rows:repeat(${Math.ceil(it.hijos.length / 3)},auto)">
+              ${it.hijos.map(h => `<a href="${esc(h.href)}" class="block px-3 py-3 border-b border-line text-[15px] font-semibold hover:bg-soft hover:text-brand ${esActivo(h.href) ? 'text-brand' : ''}">${esc(h.etiqueta)}</a>`).join('')}
+            </div>
+          </div>
         </div></div>`;
     }).join('');
+    // Celular y tablet: mismo diseño que el panel de escritorio (fondo blanco, «Categorías», «Ver todo» y opciones separadas por líneas).
     const navMDe = menu => menu.map((it, i) => {
-      const cls = `font-bold uppercase tracking-wider text-sm ${esActivo(it.href) ? 'text-accent' : 'text-white'}`;
-      if (!it.hijos.length) return `<a href="${esc(it.href)}" class="block py-3 border-b border-white/15 ${cls}">${esc(it.etiqueta)}</a>`;
-      return `<div class="border-b border-white/15"><div class="flex items-center"><a href="${esc(it.href)}" class="py-3 pr-3 ${cls}">${esc(it.etiqueta)}</a><button type="button" data-sub="${i}" aria-expanded="false" aria-label="Ver ${esc(it.etiqueta)}" class="flex-1 self-stretch flex items-center justify-end p-3 text-white">${CHEV}</button></div>
-        <div id="sub-m-${i}" class="hidden pb-2 pl-3">${it.hijos.map(h => `<a href="${esc(h.href)}" class="block py-2 text-sm text-white/90">${esc(h.etiqueta)}</a>`).join('')}</div></div>`;
+      const cls = 'font-bold uppercase tracking-wider text-sm text-white';
+      if (!it.hijos.length) return `<a href="${esc(it.href)}" class="block px-4 py-4 bg-brand border-b border-white/20 ${cls}">${esc(it.etiqueta)}</a>`;
+      return `<div><div class="flex items-center bg-brand border-b border-white/20"><a href="${esc(it.href)}" class="pl-4 py-4 pr-3 ${cls}">${esc(it.etiqueta)}</a><button type="button" data-sub="${i}" aria-expanded="false" aria-label="Ver ${esc(it.etiqueta)}" class="flex-1 self-stretch flex items-center justify-end p-4 text-white">${CHEV}</button></div>
+        <div id="sub-m-${i}" class="hidden px-4 pt-3 pb-4">
+          <div class="flex items-center justify-between gap-4 pl-3">
+            <p class="text-xs font-bold uppercase tracking-wider text-muted">Categorías</p>
+            <a href="${esc(it.href)}" class="flex items-center gap-1.5 py-2 px-3 text-sm font-bold text-brand" aria-label="Ver todo ${esc(it.etiqueta)}">Ver todo <span aria-hidden="true">→</span></a>
+          </div>
+          <div class="grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-x-7">${it.hijos.map(h => `<a href="${esc(h.href)}" class="block px-3 py-3 border-b border-line text-[15px] font-semibold hover:bg-soft ${esActivo(h.href) ? 'text-brand' : 'text-ink'}">${esc(h.etiqueta)}</a>`).join('')}</div>
+        </div></div>`;
     }).join('');
     const pintarMenu = () => {
       const menu = CONFIG.menu || MENU_BASE;
@@ -43,7 +59,7 @@
         </div>
       </div>
       <header class="sticky top-0 z-50 bg-brand shadow-md">
-        <div class="relative max-w-7xl mx-auto px-4 h-[68px] flex items-center justify-between gap-3 sm:gap-4">
+        <div class="relative xl:static max-w-7xl mx-auto px-4 h-[68px] flex items-center justify-between gap-3 sm:gap-4">
           <button id="menu-btn" type="button" aria-label="Abrir menú" aria-expanded="false" class="xl:hidden p-1 -ml-1 text-white flex"><span class="material-symbols-outlined text-[30px]">menu</span></button>
           <a href="index.html" class="shrink-0" aria-label="La Costa SRL - inicio"><img src="assets/img/logo.svg" alt="La Costa" class="h-4 min-[360px]:h-5 min-[400px]:h-6 sm:h-8 w-auto logo-white"></a>
           <nav class="hidden xl:flex items-stretch h-[68px] self-stretch" aria-label="Principal" id="nav-p"></nav>
@@ -62,15 +78,23 @@
             </div>
           </form>
         </div>
-        <div id="menu-m" class="hidden xl:hidden bg-brand-dark px-4 pb-4 max-h-[calc(100dvh-68px)] overflow-y-auto">
+        <div id="menu-m" class="hidden xl:hidden bg-white text-ink border-t-4 border-brand-dark pb-4 max-h-[calc(100dvh-68px)] overflow-y-auto">
           <div id="nav-m-lista"></div>
         </div>
       </header>`;
     pintarMenu(); configLista.then(pintarMenu);
+    // Solo una sección desplegada a la vez: al abrir una se pliega la que estaba abierta.
+    const plegar = (b, abierto) => {
+      document.getElementById('sub-m-' + b.dataset.sub).classList.toggle('hidden', !abierto);
+      b.parentElement.classList.toggle('!bg-brand-dark', abierto);
+      b.setAttribute('aria-expanded', abierto); b.firstElementChild.style.transform = abierto ? 'rotate(180deg)' : '';
+    };
     document.getElementById('menu-m').addEventListener('click', e => {
       const b = e.target.closest('[data-sub]'); if (!b) return;
-      const abierto = document.getElementById('sub-m-' + b.dataset.sub).classList.toggle('hidden') === false;
-      b.setAttribute('aria-expanded', abierto); b.firstElementChild.style.transform = abierto ? 'rotate(180deg)' : '';
+      const abrir = b.getAttribute('aria-expanded') !== 'true';
+      e.currentTarget.querySelectorAll('[data-sub]').forEach(x => plegar(x, x === b && abrir));
+      // Si la sección de arriba era larga, la recién abierta puede quedar fuera de la vista.
+      if (abrir) b.parentElement.scrollIntoView({ block: 'nearest' });
     });
     // Búsqueda en el celular: la lupa tapa la cabecera con la caja.
     const bm = document.getElementById('busq-m'), abrirB = document.getElementById('busq-abrir'), qm = bm.querySelector('input[name="q"]');
@@ -85,6 +109,7 @@
       const open = m.classList.toggle('hidden') === false;
       btn.setAttribute('aria-expanded', open);
       btn.firstElementChild.textContent = open ? 'close' : 'menu';
+      if (!open) pintarMenu(); // al volver a abrir, todo aparece plegado
     });
   }
 
