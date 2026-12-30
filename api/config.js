@@ -1,6 +1,7 @@
 // Configuración de la web (reglas de catálogo, tipos, banners…) guardada en Supabase (proyecto propio de la web).
 // Solo lectura pública: las tablas tienen RLS con "select" para anon. Las escrituras las hace el panel /admin.
 // Variables opcionales: CONFIG_SUPABASE_URL, CONFIG_SUPABASE_KEY (la clave publishable/anon; no es secreta).
+const reglas = require('../assets/js/reglas-fecha.js');
 const URL_BASE = process.env.CONFIG_SUPABASE_URL || 'https://gfpjwvnblglbgiszcwzn.supabase.co';
 const KEY = process.env.CONFIG_SUPABASE_KEY || 'sb_publishable_0LIc_7obEVolt_6lvpVLiw_deAt05Vq';
 
@@ -24,7 +25,9 @@ module.exports = async function handler(req, res) {
       stock_minimo: Object.fromEntries(stockMin.map(s => [s.clave, s.minimo])),
       ocultar_sin_foto: cfg.ocultar_sin_foto !== false,
       ocultar_precios: cfg.ocultar_precios === true,
-      temporadas_ocultas: Array.isArray(cfg.temporadas_ocultas) ? cfg.temporadas_ocultas : [],
+      temporadas_ocultas: reglas.temporadasOcultas(cfg),
+      compra_desde: reglas.compraDesde(cfg),
+      compra_sin_fecha: !!(cfg.compra && cfg.compra.sin_fecha),
       sinonimos: Array.isArray(cfg.sinonimos) ? cfg.sinonimos : [],
       nuevos: cfg.nuevos || null,
       destacados: cfg.destacados || null,

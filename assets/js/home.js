@@ -49,7 +49,7 @@ configLista.then(function () {
   $('cinta').querySelectorAll('a').forEach((a, i) => { if (i >= MARCAS.length) { a.tabIndex = -1; a.setAttribute('aria-hidden', 'true'); } });
   $('marcas-grid').innerHTML = (CONFIG.marcasGrilla || MARCAS).filter(m => !marcaOculta(m)).map(tarjetaMarca).join('');
 
-  // Nuevos ingresos: los ids más altos primero, con un máximo de 2 tarjetas por marca para que no domine una sola.
+  // Nuevos ingresos: lo comprado más recientemente primero, con un máximo de 2 tarjetas por marca para que no domine una sola.
   const POR_MARCA = CONFIG.nuevos.por_marca, TOTAL_NUEVOS = CONFIG.nuevos.total;
   // Tarjetas por fila de una grilla (2 o 4): se muestran filas completas.
   const columnas = id => Math.max(1, getComputedStyle($(id)).gridTemplateColumns.split(' ').filter(Boolean).length);

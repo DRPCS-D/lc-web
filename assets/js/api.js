@@ -54,7 +54,7 @@ function armarMenu(items) {
   return tops.map(t => ({ etiqueta: t.etiqueta, href: menuHref(t), hijos: items.filter(h => h.padre_id === t.id).map(h => ({ etiqueta: h.etiqueta, href: menuHref(h) })) }));
 }
 // ---- Configuración desde la base (api/config.js). Los valores de arriba son el respaldo si no responde. ----
-const CONFIG = { subCat: {}, stockMinimo: { calzado: 6, '*': 4 }, ocultarSinFoto: true, ocultarPrecios: false, sinonimos: [], temporadasOcultas: [], nuevos: { total: 8, por_marca: 2, pool: 100 }, destacados: { marcas: ['VIA MARTE', 'RAMARIM', 'FREE WAY', 'FERRACINI'], por_marca: 2 }, banners: null, marcas: null, tallesMarca: {}, marcasInfo: {}, marcasOcultas: [], menu: null };
+const CONFIG = { subCat: {}, stockMinimo: { calzado: 6, '*': 4 }, ocultarSinFoto: true, ocultarPrecios: false, sinonimos: [], temporadasOcultas: [], compraDesde: '', compraSinFecha: false, nuevos: { total: 8, por_marca: 2, pool: 100 }, destacados: { marcas: ['VIA MARTE', 'RAMARIM', 'FREE WAY', 'FERRACINI'], por_marca: 2 }, banners: null, marcas: null, tallesMarca: {}, marcasInfo: {}, marcasOcultas: [], menu: null };
 function aplicarConfig(c) {
   if (Array.isArray(c.categorias) && c.categorias.length) {
     Object.keys(CATEGORIAS).forEach(k => delete CATEGORIAS[k]);
@@ -74,6 +74,7 @@ function aplicarConfig(c) {
   CONFIG.ocultarPrecios = c.ocultar_precios === true;
   if (Array.isArray(c.sinonimos)) CONFIG.sinonimos = c.sinonimos;
   if (Array.isArray(c.temporadas_ocultas)) CONFIG.temporadasOcultas = c.temporadas_ocultas;
+  if (typeof c.compra_desde === 'string') { CONFIG.compraDesde = c.compra_desde; CONFIG.compraSinFecha = c.compra_sin_fecha === true; }
   if (c.nuevos) CONFIG.nuevos = { ...CONFIG.nuevos, ...c.nuevos };
   if (c.destacados) CONFIG.destacados = { ...CONFIG.destacados, ...c.destacados };
   if (Array.isArray(c.banners) && c.banners.length) CONFIG.banners = c.banners;
@@ -167,7 +168,7 @@ function crearCursor({ search, marca, grupos = [], cats = [], tipos = [], orden 
   const cursor = {
     fin: !gs.length, total: 0, // total = productos que devuelve la API para el filtro (suma de las consultas; puede repetir alguno)
     // Devuelve al menos `minimo` tarjetas nuevas (o todas las que queden). Cada vuelta es una llamada paginada por grupo.
-    async siguiente(minimo = 24, porLlamada = CONFIG.temporadasOcultas.length ? 100 : 36) {
+    async siguiente(minimo = 24, porLlamada = 36) {
       const nuevas = [];
       while (nuevas.length < minimo && !cursor.fin) {
         const activos = gs.filter(x => !x.fin), per = Math.max(2, Math.ceil(porLlamada / gs.length));
@@ -198,7 +199,11 @@ async function paginaApi({ page = 1, size = 24, search, marca, grupo, cats = [],
   if (search) a.p_search = search;
   if (marca) a.p_marca = marca;
   if (grupo) a.p_grupo = grupo;
-  if (orden) a.p_orden = orden;
+  // «Nuevos ingresos» = lo comprado más recientemente.
+  if (orden) a.p_orden = orden === 'nuevos' ? 'compra' : orden;
+  // La base descarta las temporadas apagadas en el panel («atemporada» se muestra siempre).
+  const temporadas = CONFIG.temporadasOcultas.filter(t => t !== 'ATEMPORADA');
+  if (temporadas.length) a.p_excluir_temporadas = temporadas;
   const ex = await excluirPara(cats, tipos);
   if (ex.length) a.p_excluir_subgrupos = ex;
   const r = await rpc('page', a);
@@ -323,7 +328,7 @@ function mapProducto(p) {
   const conFoto = colores.find(c => c.img);
   return {
     id: p.codFabrica, ref: p.codFabrica, nombre: limpiarNombre(p.nmProduto), marca: p.marca, categoria: catDe(p.subgrupo), subgrupo: (p.subgrupo || '').trim(),
-    genero: GRUPO_NOMBRE[p.grupo] || p.grupo, stock: p.totalStock, precio: precioDe(p), temporada: p.colecao, colores, imagen: conFoto ? conFoto.img : null,
+    genero: GRUPO_NOMBRE[p.grupo] || p.grupo, stock: p.totalStock, precio: precioDe(p), temporada: p.colecao, compra: p.fechaCompra, colores, imagen: conFoto ? conFoto.img : null,
   };
 }
 
@@ -333,8 +338,11 @@ const stockMinimo = p => CONFIG.stockMinimo[p.categoria] ?? CONFIG.stockMinimo['
 const colorVisible = (p, c) => c.stock >= stockMinimo(p);
 // Panel > Reglas > Temporadas.
 const temporadaOculta = p => { const t = String(p.temporada || '').trim().toUpperCase(); return t !== 'ATEMPORADA' && CONFIG.temporadasOcultas.includes(t); };
+// Panel > Reglas > Antigüedad: solo lo comprado desde cierta fecha.
+const compraVieja = p => !!CONFIG.compraDesde && (p.compra ? p.compra < CONFIG.compraDesde : !CONFIG.compraSinFecha);
+const productoOculto = p => marcaOculta(p.marca) || temporadaOculta(p) || compraVieja(p);
 function porColor(items) {
-  return items.filter(p => !marcaOculta(p.marca) && !temporadaOculta(p)).flatMap(p => (p.colores || []).filter(c => colorVisible(p, c) && (c.img || !CONFIG.ocultarSinFoto)).map(c => ({ ...p, colorSel: c, imagen: c.img })));
+  return items.filter(p => !productoOculto(p)).flatMap(p => (p.colores || []).filter(c => colorVisible(p, c) && (c.img || !CONFIG.ocultarSinFoto)).map(c => ({ ...p, colorSel: c, imagen: c.img })));
 }
 
 // ---- Presentación ----

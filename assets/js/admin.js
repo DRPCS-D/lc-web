@@ -179,9 +179,10 @@
     const reglas = [
       ['Stock mínimo por color', [...d.stockMin].sort((a, b) => (a.clave === '*') - (b.clave === '*')).map(s => `${s.clave === '*' ? 'Resto' : esc(catEt[s.clave] || s.clave)}: <b>${s.minimo}</b>`).join(' · '), 'Un color con menos unidades en total no se muestra.'],
       ['Precios en la web', cfg.ocultar_precios === true ? '<b>Ocultos</b>' : 'Se muestran', 'Catálogo y ficha del producto.'],
-      ['Temporadas ocultas', TEMPORADAS.filter(t => (cfg.temporadas_ocultas || []).includes(t[0])).map(t => `<b>${t[1]}</b>`).join(' · ') || 'Ninguna', 'Según la temporada de cada producto.'],
+      ['Temporadas ocultas', TEMPORADAS.filter(t => ReglasFecha.temporadasOcultas(cfg).includes(t[0])).map(t => `<b>${t[1]}</b>`).join(' · ') || 'Ninguna', (cfg.temporadas_auto || {}).auto === false ? 'Elegidas a mano.' : 'Automático según la estación.'],
+      ['Antigüedad', ReglasFecha.compraDesde(cfg) ? `Compras desde <b>${fechaLarga(ReglasFecha.compraDesde(cfg))}</b>` : 'Sin límite', 'Según la última fecha de compra.'],
       ['Colores sin foto', cfg.ocultar_sin_foto === false ? 'Se muestran' : '<b>Se ocultan</b>', 'Cada tarjeta es un color con foto.'],
-      ['Nuevos ingresos', cfg.nuevos ? `<b>${cfg.nuevos.total}</b> tarjetas, máx. <b>${cfg.nuevos.por_marca}</b> por marca, de los últimos <b>${cfg.nuevos.pool}</b> productos` : '—', 'Los de id más alto de la base.'],
+      ['Nuevos ingresos', cfg.nuevos ? `<b>${cfg.nuevos.total}</b> tarjetas, máx. <b>${cfg.nuevos.por_marca}</b> por marca, de los últimos <b>${cfg.nuevos.pool}</b> productos` : '—', 'Los de compra más reciente.'],
     ];
     return `<div class="stack">
       ${cabecera('', 'Resumen', 'Lo que filtra y agrupa la web hoy. Para cambiarlo, usá las demás pestañas.')}
@@ -261,6 +262,23 @@
     try {
       if (a === 'sin-foto') { await guardarConfig('ocultar_sin_foto', el.checked); }
       else if (a === 'precios') { await guardarConfig('ocultar_precios', !el.checked); }
+      else if (a === 'temporada-auto') { await guardarConfig('temporadas_auto', { ...(mapas(D).cfg.temporadas_auto || {}), auto: el.checked }); dibujar(); }
+      else if (a === 'temporada-inicio') {
+        const m = /^(\d{1,2})\/(\d{1,2})$/.exec(el.value.trim()), dia = m && +m[1], mes = m && +m[2];
+        if (!m || mes < 1 || mes > 12 || dia < 1 || dia > new Date(2025, mes, 0).getDate()) throw new Error('Escribí la fecha como día/mes, por ejemplo 21/12.');
+        const cur = mapas(D).cfg.temporadas_auto || {};
+        await guardarConfig('temporadas_auto', { ...cur, inicios: { ...ReglasFecha.INICIOS, ...cur.inicios, [el.dataset.clave]: `${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}` } }); dibujar();
+      }
+      else if (a === 'compra-meses' || a === 'compra-sin-fecha') {
+        const cfg = mapas(D).cfg, cur = { meses: ReglasFecha.mesesCompra(cfg), sin_fecha: !!(cfg.compra && cfg.compra.sin_fecha) };
+        if (a === 'compra-sin-fecha') cur.sin_fecha = el.checked;
+        else {
+          const v = el.value.trim() === '' ? null : Number(el.value);
+          if (v !== null && !(Number.isInteger(v) && v >= 1 && v <= 240)) throw new Error('Escribí una cantidad de meses entre 1 y 240, o dejalo vacío.');
+          cur.meses = v;
+        }
+        await guardarConfig('compra', cur); dibujar();
+      }
       else if (a === 'temporada') {
         const ocultas = TEMPORADAS.map(t => t[0]).filter(k => !document.querySelector(`[data-accion="temporada"][data-clave="${k}"]`).checked);
         await guardarConfig('temporadas_ocultas', ocultas);
@@ -435,14 +453,15 @@
       .map(([k, et, ayuda]) => `<label class="field"><span>${esc(et)}</span><input class="input sm num" type="number" min="0" max="999" data-accion="minimo" data-clave="${esc(k)}" value="${minStock[k] != null ? minStock[k] : ''}" placeholder="—"><small class="muted">${ayuda}</small></label>`).join('');
     return `<div class="stack">${cabecera('', 'Reglas de visibilidad', 'Qué productos y colores muestra la web. Los cambios se guardan al instante y se ven en unos minutos.')}
       ${seccion('Precios', `<div class="card card-p"><label class="fila-sw">${sw('data-accion="precios"', cfg.ocultar_precios !== true)}<span>Mostrar los precios en la web</span></label></div>`, 'Apagado, ningún visitante ve precios: ni en el catálogo ni en la ficha del producto.')}
-      ${seccion('Temporadas', `<div class="card card-p">${TEMPORADAS.map(([k, n]) => `<label class="fila-sw">${sw(`data-accion="temporada" data-clave="${k}"`, !(cfg.temporadas_ocultas || []).includes(k))}<span>${n}</span></label>`).join('')}</div>`, 'Apagá la que está fuera de época y sus productos dejan de verse. Los de todo el año (atemporada) se muestran siempre.')}
+      ${seccionTemporadas(cfg)}
+      ${seccionCompra(cfg)}
       ${seccionSinonimos(d)}
       ${seccion('Stock mínimo por color', `<div class="card card-p"><div class="grid g4">${mins}</div></div>`, 'Un color con menos unidades en total que el mínimo no se muestra.')}
       ${seccion('Colores sin foto', `<div class="card card-p"><label class="fila-sw">${sw('data-accion="sin-foto"', cfg.ocultar_sin_foto !== false)}<span>Ocultar los colores que no tienen foto</span></label></div>`, 'Cada tarjeta del catálogo es un color; sin foto queda vacía.')}
       ${seccion('Nuevos ingresos (portada)', `<div class="card card-p"><div class="grid g3">
         <label class="field"><span>Tarjetas a mostrar</span><input class="input sm num" type="number" min="1" max="100" data-accion="nuevos" data-campo="total" value="${nu.total != null ? nu.total : ''}"></label>
         <label class="field"><span>Máximo por marca</span><input class="input sm num" type="number" min="1" max="100" data-accion="nuevos" data-campo="por_marca" value="${nu.por_marca != null ? nu.por_marca : ''}"></label>
-        <label class="field"><span>Últimos productos a revisar</span><input class="input sm num" type="number" min="1" max="100" data-accion="nuevos" data-campo="pool" value="${nu.pool != null ? nu.pool : ''}"></label></div></div>`, 'Toma los productos de id más alto y reparte con un tope por marca.')}
+        <label class="field"><span>Últimos productos a revisar</span><input class="input sm num" type="number" min="1" max="100" data-accion="nuevos" data-campo="pool" value="${nu.pool != null ? nu.pool : ''}"></label></div></div>`, 'Toma los productos de compra más reciente y reparte con un tope por marca.')}
       ${seccion('Más destacados (portada)', `<div class="card card-p"><div class="grid g3">
         <label class="field" style="grid-column:span 2"><span>Marcas (separadas por coma)</span><input class="input" data-accion="dest-marcas" value="${esc(((cfg.destacados || {}).marcas || []).join(', '))}" placeholder="VIA MARTE, RAMARIM, FREE WAY, FERRACINI"><small class="muted">Tal como figuran en el catálogo. Vacío = los más vendidos en general.</small></label>
         <label class="field"><span>Productos por marca</span><input class="input sm num" type="number" min="1" max="6" data-accion="dest-por" value="${(cfg.destacados || {}).por_marca != null ? cfg.destacados.por_marca : ''}"></label></div></div>`, 'De cada marca se eligen al azar productos distintos entre sus más vendidos; cambian en cada visita.')}</div>`;
@@ -488,6 +507,25 @@
   });
 
   const TEMPORADAS = [['VERANO', 'Verano'], ['INVIERNO', 'Invierno']]; // «Atemporada» se muestra siempre
+  const fechaLarga = f => new Date(f + 'T12:00:00').toLocaleDateString('es-PY', { day: 'numeric', month: 'long', year: 'numeric' });
+  function seccionTemporadas(cfg) {
+    const R = ReglasFecha, a = cfg.temporadas_auto || {}, auto = a.auto !== false, inicios = { ...R.INICIOS, ...a.inicios };
+    const ocultas = R.temporadasOcultas(cfg);
+    const estado = TEMPORADAS.map(([k, n]) => `${n}: <b>${ocultas.includes(k) ? 'oculto' : 'se muestra'}</b>`).join(' · ');
+    const detalle = auto
+      ? `<p style="margin:10px 0">Hoy es <b>${R.NOMBRES[R.estacion(R.hoy(), a.inicios)].toLowerCase()}</b>. ${estado}.</p>
+        <div class="grid g4">${['primavera', 'verano', 'otono', 'invierno'].map(k => `<label class="field"><span>${R.NOMBRES[k]} empieza</span><input class="input sm" data-accion="temporada-inicio" data-clave="${k}" value="${inicios[k].split('-').reverse().join('/')}" placeholder="día/mes"><small class="muted">${k === 'verano' ? 'Oculta invierno' : k === 'invierno' ? 'Oculta verano' : 'Muestra todo'}</small></label>`).join('')}</div>`
+      : TEMPORADAS.map(([k, n]) => `<label class="fila-sw">${sw(`data-accion="temporada" data-clave="${k}"`, !ocultas.includes(k))}<span>${n}</span></label>`).join('');
+    return seccion('Temporadas', `<div class="card card-p"><label class="fila-sw">${sw('data-accion="temporada-auto"', auto)}<span><b>Automático según la estación del año</b></span></label>${detalle}</div>`,
+      'Los productos de todo el año (atemporada) se muestran siempre. La temporada de cada producto viene del sistema.');
+  }
+  function seccionCompra(cfg) {
+    const R = ReglasFecha, meses = R.mesesCompra(cfg), desde = R.compraDesde(cfg);
+    return seccion('Antigüedad de los productos', `<div class="card card-p"><label class="field"><span>Mostrar lo comprado en los últimos (meses)</span><input class="input sm num" type="number" min="1" max="240" data-accion="compra-meses" value="${meses || ''}" placeholder="—"><small class="muted">${desde ? `Hoy: compras desde el ${fechaLarga(desde)}. Avanza solo cada mes.` : 'Vacío: se muestran todos, sin límite de fecha.'}</small></label>
+      <label class="fila-sw">${sw('data-accion="compra-sin-fecha"', !!(cfg.compra && cfg.compra.sin_fecha))}<span>Mostrar también los que no tienen fecha de compra</span></label></div>`,
+      'Cuenta la última compra de cada producto: si uno viejo se vuelve a comprar, aparece otra vez.');
+  }
+
   const SIS = { EU: 'Europea', BR: 'Brasileña' };
   function vMarcas(d) {
     const info = Object.fromEntries(d.marcasInfo.map(m => [m.marca.trim().toUpperCase(), m]));

@@ -15,7 +15,7 @@
   productoPorCodigo(cod).then(mostrar).catch(() => noEncontrado('No se pudo cargar el producto'));
 
   function mostrar(p) {
-    if (!p || marcaOculta(p.marca) || temporadaOculta(p)) return noEncontrado('Producto no encontrado');
+    if (!p || productoOculto(p)) return noEncontrado('Producto no encontrado');
     document.title = p.nombre + ' — La Costa SRL';
     window.lcTrack && lcTrack('producto', { producto: p.id, nombre: p.nombre, marca: p.marca, categoria: p.categoria });
     const cat = CATEGORIAS[p.categoria];
